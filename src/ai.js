@@ -396,16 +396,9 @@ export function refreshInjection() {
     // 双向同步：正文里出现了约定地点，就写回夜约私聊
     try { syncStoryToDating(data, storyContext(14, 220)); } catch { /* ignore */ }
     const appointments = datingAppointments(data);
-    let powerLine = '';
-    try {
-        const me = getSelfProfile() || {};
-        const mine = powerOf({ name: userName() || '我', desc: me.personality || '', power: me.power });
-        powerLine = '【我的数值】攻略力 ' + mine.score + '（' + mine.grade + '）· 魅力 ' + charmOf({ name: userName() || '我', power: me.power });
-    } catch { /* ignore */ }
-    let withDates = appointments.length
+    const withDates = appointments.length
         ? base + '\n\n【夜约私聊里说定的约会】\n' + appointments.join('\n')
         : base;
-    if (powerLine) withDates += '\n\n' + powerLine;
     const text = memoryText ? (withDates + '\n\n' + memoryText) : withDates;
     setPhonePrompt(text, { depth: settings.inject.depth, enabled: settings.inject.enabled && !!text });
     return text;
