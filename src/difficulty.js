@@ -141,6 +141,20 @@ export function effectiveDifficulty(person, myPower = 0) {
 }
 
 /** 我的攻略力够不够拿下这个人（需要的分数已经被攻略力折减过了）。 */
+/**
+ * 双攻略力：
+ *  · attack  这个人攻略别人的能力（由颜值/谈吐/金钱/家境算出）
+ *  · defense 攻略这个人需要的数值（即 TA 的"被攻略难度"）
+ *  · myAttack 你的进攻力、myDefense 别人攻略你需要的数值
+ */
+export function dualPower(person, myAttack = 0) {
+    const attack = Math.round(Number(person?.power?.score) || 0);
+    const defense = difficultyOf(person).score;
+    const mine = Math.max(0, Math.round(Number(myAttack) || 0));
+    const myDefense = Math.max(10, Math.min(100, Math.round(defense * Math.min(1.4, mine / 100 || 0.5))));
+    return { attack, defense, myAttack: mine, myDefense, ok: mine >= defense, gap: Math.max(0, defense - mine) };
+}
+
 export function canTake(myPower, person) {
     const mine = Math.round(Number(myPower) || 0);
     const baseScore = difficultyOf(person).score;

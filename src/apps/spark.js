@@ -6,7 +6,7 @@ import { getData, saveNow, upsertPerson, ensureThread, findPerson, appendMessage
 import { findMatches, sparkDebug } from '../ai.js';
 import { MAX_DATES, STAGES, VIBES } from '../spark.js';
 import { setOneShot, sendAsUserAndGenerate, subscribe, userName } from '../st.js';
-import { difficultyOf, sortByDifficulty, canTake } from '../difficulty.js';
+import { difficultyOf, sortByDifficulty, canTake, dualPower } from '../difficulty.js';
 import { powerOf } from '../power.js';
 
 const TONE_STYLE = {
@@ -122,12 +122,15 @@ export function mountSpark(host, { nav }) {
                 (() => {
                     const me = getSelfProfile();
                     const mine = powerOf({ name: userName() || '我', desc: me.personality || '', power: me.power }).score;
-                    const verdict = canTake(mine, person);
-                    return h('div', { class: 'mp-power__verdict' + (verdict.ok ? ' is-ok' : ' is-short') },
-                        h('span', { class: 'mp-power__mine', text: '我的攻略力 ' + verdict.mine }),
-                        h('b', { text: verdict.ok ? '拿得下' : '还差 ' + verdict.gap }),
-                        h('span', { class: 'mp-power__need', text: '需要 ' + verdict.need }),
-                    );
+                    const dual = dualPower(person, mine);
+                    return h('div', { class: 'mp-power__dual' },
+                        h('div', { class: 'mp-power__verdict' + (dual.ok ? ' is-ok' : ' is-short') },
+                            h('span', { class: 'mp-power__mine', text: '我的攻略力 ' + dual.myAttack }),
+                            h('b', { text: dual.ok ? '拿得下' : '还差 ' + dual.gap }),
+                            h('span', { class: 'mp-power__need', text: '攻略 TA 需要 ' + dual.defense })),
+                        h('div', { class: 'mp-power__second' },
+                            h('span', { text: 'TA 的攻略力 ' + (dual.attack || '未知') }),
+                            h('span', { text: '别人攻略我 需要 ' + dual.myDefense })));
                 })(),
                 h('div', { class: 'mp-sp__tags' }, (person.tags || []).slice(0, 10).map(tag => h('span', { class: 'mp-sp__tag', text: tag }))),
                 h('div', { class: 'mp-sp__bio', text: person.bio }),
