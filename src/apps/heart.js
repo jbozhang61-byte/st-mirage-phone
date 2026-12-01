@@ -4,7 +4,7 @@ import { getCast, getFeed, setFeed, getData, saveNow, getSelfProfile, saveSelfPr
 import { generateText, importantStoryContext, memoryContext, currentCharacter, personaDescription, userName } from '../st.js';
 import { extractJson } from '../prompts.js';
 import { difficultyOf, sortByDifficulty, canTake } from '../difficulty.js';
-import { powerOf, statsOf, POWER_DIMS } from '../power.js';
+import { powerOf, statsOf, charmOf, POWER_DIMS } from '../power.js';
 
 const STAGES = ['陌生', '认识', '互有好感', '暧昧', '恋人', '伴侣'];
 
@@ -152,6 +152,10 @@ export function mountHeart(host, { nav }) {
         ));
 
         body.appendChild(powerBlock(powerOf(person), { title: '攻略力' }));
+        body.appendChild(h('div', { class: 'mp-heart__meter' },
+            h('div', { class: 'mp-heart__meterhead' }, h('span', { text: '魅力' }), h('b', { text: String(charmOf(person)) })),
+            h('div', { class: 'mp-heart__bar' }, h('i', { style: { width: Math.min(100, charmOf(person)) + '%' } })),
+        ));
         body.appendChild(verdictLine(person));
 
         body.appendChild(section('喜欢怎样靠近', (person.likes || []).map(item => chip(item, 'heart'))));
@@ -267,6 +271,11 @@ export function mountHeart(host, { nav }) {
             title: '我的攻略力',
             actions: h('button', { type: 'button', class: 'mp-heart__cheat', onclick: () => cheatSelf() }, '作弊'),
         }));
+        const myCharm = charmOf({ name: userName() || '我', power: me.power });
+        body.appendChild(h('div', { class: 'mp-heart__meter' },
+            h('div', { class: 'mp-heart__meterhead' }, h('span', { text: '我的魅力' }), h('b', { text: String(myCharm) })),
+            h('div', { class: 'mp-heart__bar' }, h('i', { style: { width: Math.min(100, myCharm) + '%' } })),
+        ));
         const lines = [
             ['颜值', me.appearance],
             ['性格', me.personality],
@@ -301,7 +310,16 @@ export function mountHeart(host, { nav }) {
             inputs[dim.key] = input;
             return h('div', { class: 'mp-power__edit' }, h('label', { text: dim.label }), input);
         });
-        const fill = amount => { for (const dim of POWER_DIMS) inputs[dim.key].value = String(amount); };
+        const charmInput = h('input', {
+            class: 'mp-input mp-power__num', type: 'number', inputmode: 'numeric',
+            min: '1', max: '9999', step: '10',
+            value: String(charmOf({ name: userName() || '我', power: me.power })),
+        });
+        rows.push(h('div', { class: 'mp-power__edit' }, h('label', { text: '魅力' }), charmInput));
+        const fill = amount => {
+            for (const dim of POWER_DIMS) inputs[dim.key].value = String(amount);
+            charmInput.value = String(amount);
+        };
         const dialog = sheet({
             title: '给自己的攻略力开挂',
             content: h('div', { class: 'mp-field-list' },
@@ -326,6 +344,7 @@ export function mountHeart(host, { nav }) {
                             const raw = Math.round(Number(inputs[dim.key].value) || 1);
                             self.power[dim.key] = Math.max(1, Math.min(9999, raw));
                         }
+                        self.power.charm = Math.max(1, Math.min(9999, Math.round(Number(charmInput.value) || 1)));
                         saveSelfProfile(self);
                         dialog.close();
                         toast('攻略力已更新');

@@ -66,10 +66,13 @@ export function statsOf(person = {}) {
 
 /** 魅力：吸引别人主动靠近的能力（颜值 + 谈吐为主，家境只占少量）。 */
 export function charmOf(person = {}) {
+    const override = Number(person?.power?.charm);
+    if (Number.isFinite(override) && override > 0) {
+        return Math.round(Math.max(1, Math.min(9999, override)));
+    }
     const dims = statsOf(person);
     const raw = dims.looks * 0.5 + dims.speech * 0.35 + dims.family * 0.15;
-    const score = Math.round(Math.max(1, Math.min(9999, raw)));
-    return score;
+    return Math.round(Math.max(1, Math.min(9999, raw)));
 }
 
 export function powerOf(person = {}) {
