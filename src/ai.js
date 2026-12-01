@@ -654,6 +654,22 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
     }
     const json = extractJson(raw);
     const list = Array.isArray(json?.candidates) ? json.candidates : [];
+
+    /** 难度下限：描述说「世界第一美人」就不该只有五六十 */
+    const baselineOf = text => {
+        const src = String(text || '');
+        if (/世界第一|第一美|绝美|倾国|倾城|无双|无人能及|至高|顶级|最漂亮|最美/.test(src)) return 94;
+        if (/高冷|冰山|禁欲|名门|贵族|女皇|女王|公主|圣女|长老|千金/.test(src)) return 84;
+        if (/漂亮|好看|美|优秀|才华|有名|小有名/.test(src)) return 68;
+        return 50;
+    };
+    const baseline = baselineOf(asked);
+    const lift = (value, index) => {
+        const base = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+        const floor = Math.max(baseline - index * 6, 0);
+        return Math.max(base, Math.min(100, floor));
+    };
+
     sparkDebug.source = list.length ? 'ai' : 'empty';
     sparkDebug.error = list.length ? '' : String(raw || '').slice(0, 120);
     if (!list.length) {
@@ -662,7 +678,11 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
     }
     // 用户点了名字：第一个候选人必须叫这个名字
     if (named?.name && list[0]) list[0].name = named.name;
-    return list.slice(0, 4).map((item, index) => ({
+    return list.slice(0, 4).map((item, index) => {
+        const difficulty = Number.isFinite(Number(item.difficulty))
+            ? lift(item.difficulty, index)
+            : lift(baseline - index * 6, index);
+        return ({
         id: 'c' + Date.now().toString(36) + index,
         name: String(item.name || '某人').slice(0, 24),
         age: String(item.age || '').slice(0, 8),
@@ -678,10 +698,9 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
         must: (Array.isArray(item.must) ? item.must : []).map(String).slice(0, 5),
         opening: String(item.opening || '').slice(0, 200),
         tone: ['warm', 'danger', 'young', 'mature', 'mystery'].includes(item.tone) ? item.tone : 'warm',
-        difficulty: Number.isFinite(Number(item.difficulty))
-            ? Math.max(0, Math.min(100, Math.round(Number(item.difficulty))))
-            : undefined,
-    }));
+        difficulty,
+        });
+    });
 }
 
 /** 相遇的辅助：点名某个人之后，用模型补齐剩下几个候选人。 */
