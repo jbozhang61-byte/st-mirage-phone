@@ -214,12 +214,42 @@ export async function runProactive({ force = false } = {}) {
     const current = currentCharacter();
     let target = null;
     const candidates = data.threads.filter(t => !t.muted && t.msgs.length);
+
+    // 魅力决定"谁会主动来找你"：魅力越高，身份越高的人越先动手
+    let myCharm = 0;
+    try {
+        const me = getSelfProfile() || {};
+        myCharm = charmOf({ name: userName() || '我', power: me.power });
+    } catch { /* ignore */ }
+    const statusOf = name => {
+        try {
+            return difficultyOf({ name, role: findPerson(name)?.role || '', desc: findPerson(name)?.desc || '' }).score;
+        } catch { return 50; }
+    };
+
     if (candidates.length) {
-        // 优先最近聊过、且最后一条不是 TA 刚发的
-        const last = candidates[0] ?? [...candidates].sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
+        const recent = [...candidates].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+        let pool = recent;
+        if (myCharm >= 60) {
+            // 魅力够高：优先让"难搞的人"主动，而不是永远最近聊过的那个
+            const weighted = recent.map(thread => {
+                const name = (thread.people || [])[0] || thread.name || '';
+                const status = statusOf(name);
+                const bonus = Math.max(0, myCharm - status) / 100;
+                return { thread, score: status * (0.6 + bonus) + (thread.updated || 0) / 1e13 };
+            }).sort((a, b) => b.score - a.score);
+            pool = weighted.map(item => item.thread);
+        }
+        const last = pool[0];
+        if (!last) return null;
         const tail = last.msgs[last.msgs.length - 1];
-        if (!tail || tail.from === 'them' && now - tail.ts < 20 * 60000) return null;
+        if (!tail || (tail.from === 'them' && now - tail.ts < 20 * 60000)) return null;
         target = last;
+    } else if (myCharm >= 70) {
+        // 还没有聊天记录：高魅力会让身份最高的那个人先来打招呼
+        const cast = (getCast() || []).filter(person => person?.name);
+        const best = [...cast].sort((a, b) => statusOf(b.name) - statusOf(a.name))[0];
+        if (best) target = ensureThread([best.name]);
     } else if (current && !current.group && current.name) {
         target = ensureThread([current.name]);
     }
