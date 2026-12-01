@@ -144,6 +144,8 @@ export function effectiveDifficulty(person, myPower = 0) {
 export function canTake(myPower, person) {
     const mine = Math.round(Number(myPower) || 0);
     const baseScore = difficultyOf(person).score;
-    const need = Math.max(1, Math.round(baseScore * 100 / (100 + Math.max(0, mine) * 0.8)));
+    // 需要值必须贴着本身难度：描述说"世界第一美人"，需要就该高，不能被自己的数值大幅冲淡
+    const damp = Math.min(Math.max(0, mine), 200) / 1000;   // 100 → 只需 -10%
+    const need = Math.max(1, Math.round(baseScore * (1 - damp)));
     return { need, base: baseScore, mine, ok: mine >= need, gap: Math.max(0, need - mine) };
 }
