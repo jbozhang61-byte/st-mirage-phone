@@ -6,8 +6,8 @@ import { getData, saveNow, upsertPerson, ensureThread, findPerson, appendMessage
 import { findMatches, sparkDebug } from '../ai.js';
 import { MAX_DATES, STAGES, VIBES } from '../spark.js';
 import { setOneShot, sendAsUserAndGenerate, subscribe, userName } from '../st.js';
-import { difficultyOf, sortByDifficulty, canTake, dualPower } from '../difficulty.js';
-import { powerOf } from '../power.js';
+import { difficultyOf, sortByDifficulty, canTake, dualPower, relationOf } from '../difficulty.js';
+import { powerOf, charmOf } from '../power.js';
 
 const TONE_STYLE = {
     warm: 'linear-gradient(150deg, #f6b38a, #b5654f)',
@@ -123,6 +123,9 @@ export function mountSpark(host, { nav }) {
                     const me = getSelfProfile();
                     const mine = powerOf({ name: userName() || '我', desc: me.personality || '', power: me.power }).score;
                     const dual = dualPower(person, mine);
+                    const myCharm = charmOf({ name: userName() || '我', power: me.power });
+                    const herCharm = charmOf({ name: person.name, desc: person.bio || person.job || '' });
+                    const relation = relationOf({ myCharm, myDefense: dual.myDefense, herCharm, herDefense: dual.defense });
                     return h('div', { class: 'mp-power__dual' },
                         h('div', { class: 'mp-power__verdict' + (dual.ok ? ' is-ok' : ' is-short') },
                             h('span', { class: 'mp-power__mine', text: '我的攻略力 ' + dual.myAttack }),
@@ -130,7 +133,11 @@ export function mountSpark(host, { nav }) {
                             h('span', { class: 'mp-power__need', text: '攻略 TA 需要 ' + dual.defense })),
                         h('div', { class: 'mp-power__second' },
                             h('span', { text: 'TA 的攻略力 ' + (dual.attack || '未知') }),
-                            h('span', { text: '别人攻略我 需要 ' + dual.myDefense })));
+                            h('span', { text: '别人攻略我 需要 ' + dual.myDefense })),
+                        h('div', { class: 'mp-power__second' },
+                            h('span', { text: '我的魅力 ' + myCharm }),
+                            h('span', { text: 'TA 的魅力 ' + herCharm })),
+                        h('div', { class: 'mp-power__relation is-' + relation.key, text: relation.text }));
                 })(),
                 h('div', { class: 'mp-sp__tags' }, (person.tags || []).slice(0, 10).map(tag => h('span', { class: 'mp-sp__tag', text: tag }))),
                 h('div', { class: 'mp-sp__bio', text: person.bio }),

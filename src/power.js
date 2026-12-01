@@ -64,6 +64,14 @@ export function statsOf(person = {}) {
     return dims;
 }
 
+/** 魅力：吸引别人主动靠近的能力（颜值 + 谈吐为主，家境只占少量）。 */
+export function charmOf(person = {}) {
+    const dims = statsOf(person);
+    const raw = dims.looks * 0.5 + dims.speech * 0.35 + dims.family * 0.15;
+    const score = Math.round(Math.max(1, Math.min(9999, raw)));
+    return score;
+}
+
 export function powerOf(person = {}) {
     const dims = statsOf(person);
     const score = Math.round(POWER_DIMS.reduce((sum, dim) => sum + dims[dim.key] * dim.weight, 0));

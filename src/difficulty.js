@@ -155,6 +155,17 @@ export function dualPower(person, myAttack = 0) {
     return { attack, defense, myAttack: mine, myDefense, ok: mine >= defense, gap: Math.max(0, defense - mine) };
 }
 
+/** 魅力/防御对比出来的关系姿态：她贴你、还是你追她、还是她只能舔。 */
+export function relationOf({ myCharm = 0, myDefense = 0, herCharm = 0, herDefense = 0 } = {}) {
+    const a = myCharm - herDefense;     // 她能不能守住你
+    const b = herCharm - myDefense;     // 你能不能守住她
+    if (a >= 15 && b > -10) return { key: 'win', text: '她会主动贴你（她守不住你）' };
+    if (a >= 15 && b <= -10) return { key: 'simp', text: '她只能当舔狗（你守得住，她守不住）' };
+    if (b >= 15 && a > -10) return { key: 'chased', text: '她会追你，但你也守不住她' };
+    if (b >= 15) return { key: 'short', text: '你暂时只是她眼里的一个选择' };
+    return { key: 'even', text: '势均力敌，谁先认真谁输' };
+}
+
 export function canTake(myPower, person) {
     const mine = Math.round(Number(myPower) || 0);
     const baseScore = difficultyOf(person).score;
