@@ -13,6 +13,8 @@ import {
     extractJson, phoneStateSummary, personaBlock, trim, castSystemPrompt, castUserPrompt,
 } from './prompts.js';
 import { powerRoster } from './roster.js';
+import { powerOf, charmOf } from './power.js';
+import { difficultyOf, relationOf } from './difficulty.js';
 import { FEEDS } from './feed.js';
 import { SOCIAL } from './social.js';
 import { EXTRA } from './extra.js';
@@ -394,9 +396,16 @@ export function refreshInjection() {
     // 双向同步：正文里出现了约定地点，就写回夜约私聊
     try { syncStoryToDating(data, storyContext(14, 220)); } catch { /* ignore */ }
     const appointments = datingAppointments(data);
-    const withDates = appointments.length
+    let powerLine = '';
+    try {
+        const me = getSelfProfile() || {};
+        const mine = powerOf({ name: userName() || '我', desc: me.personality || '', power: me.power });
+        powerLine = '【我的数值】攻略力 ' + mine.score + '（' + mine.grade + '）· 魅力 ' + charmOf({ name: userName() || '我', power: me.power });
+    } catch { /* ignore */ }
+    let withDates = appointments.length
         ? base + '\n\n【夜约私聊里说定的约会】\n' + appointments.join('\n')
         : base;
+    if (powerLine) withDates += '\n\n' + powerLine;
     const text = memoryText ? (withDates + '\n\n' + memoryText) : withDates;
     setPhonePrompt(text, { depth: settings.inject.depth, enabled: settings.inject.enabled && !!text });
     return text;
@@ -799,6 +808,25 @@ export async function replyInChat({ app = 'Chat', chat = {}, messages = [] } = {
                         '性格稳定优先于讨好用户：宁可冷淡地答应，也不要突然热情。',
                     ].filter(Boolean).join('；') : '',
                 style ? '说话风格：' + style : '',
+                (() => {
+                    try {
+                        const me = getSelfProfile() || {};
+                        const myPower = powerOf({ name: user, desc: me.personality || '', power: me.power });
+                        const myCharm = charmOf({ name: user, power: me.power });
+                        const herCharm = charmOf({ name: chat.name || '对方', desc: person?.desc || '' });
+                        const herDefense = difficultyOf({ name: chat.name || '对方', role: person?.role || '', desc: person?.desc || '' }).score;
+                        const myDefense = Math.max(10, Math.min(100, Math.round(herDefense * Math.min(1.4, myPower.score / 100 || 0.5))));
+                        const relation = relationOf({ myCharm, myDefense, herCharm, herDefense });
+                        return [
+                            '数值关系（决定谁在追谁）：',
+                            '  我的攻略力 ' + myPower.score + '，魅力 ' + myCharm + '，别人攻略我需要 ' + myDefense,
+                            '  TA 的攻略力 ' + powerOf({ name: chat.name || '', desc: person?.desc || '' }).score + '，魅力 ' + herCharm + '，攻略 TA 需要 ' + herDefense,
+                            '  当前关系：' + relation.text,
+                            relation.key === 'simp' ? '所以 TA 会主动找你、被冷落也不走；你可以敷衍，TA 不会翻脸。' : '',
+                            relation.key === 'win' ? 'TA 对你有明显的好感和主动，但保留自己的骄傲。' : '',
+                        ].filter(Boolean).join('\n');
+                    } catch { return ''; }
+                })(),
                 story ? '正文里最近发生的事（你们都知道）：\n' + story.slice(-1200) : '',
                 app === '夜约' ? [
         '这是约炮软件（夜约）的私聊，双方都知道对方是来找性/约炮的，不是正经谈恋爱。',
