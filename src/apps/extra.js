@@ -655,26 +655,46 @@ export function mountTelegram(host, { nav }) {
             draw();
             saveChat();
 
-            // 先立刻回一句，保证一定有反应；模型回来再把这句替换掉
-            const pending = { name: chat.name, text: '…', mine: false };
-            messages.push(pending);
+            // 先放占位气泡，保证一定有反应；群聊两个人回，私聊一个人
+            const responders = (() => {
+                if (!chat.group) return [chat.name];
+                const cast = getCast().map(person => person.name).filter(Boolean);
+                const pool = (Array.isArray(chat.memberList) && chat.memberList.length ? chat.memberList : cast)
+                    .filter(name => name && name !== (userName() || '我'));
+                const picked = [];
+                const rest = [...pool];
+                while (picked.length < 2 && rest.length) {
+                    picked.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+                }
+                return picked.length ? picked : [chat.name];
+            })();
+            const TG_TALK = ['在的。', '看到消息了。', '嗯，你说。', '刚在忙，现在回了。', '这个我得想想。', '好，听你的。'];
+            const pending = responders.map(name => ({ name, text: '…', mine: false }));
+            for (const line of pending) messages.push(line);
             chat.messages = messages;
             draw();
             saveChat();
-            // 8 秒还没等到模型，就先把占位换成一句能看的，别留个空气泡
-            const TG_TALK = ['在的。', '看到消息了。', '嗯，你说。', '刚在忙，现在回了。', '这个我得想想。', '好，听你的。'];
             const guard = setTimeout(() => {
-                if (pending.text === '…') { pending.text = TG_TALK[Math.floor(Math.random() * TG_TALK.length)]; draw(); }
-            }, 8000);
+                for (const line of pending) {
+                    if (line.text === '…') line.text = TG_TALK[Math.floor(Math.random() * TG_TALK.length)];
+                }
+                draw();
+            }, 12000);
             try {
-                const reply = await replyInChat({ app: 'Telegram', chat, messages });
-                pending.text = String(reply || '').trim() || TG_TALK[Math.floor(Math.random() * TG_TALK.length)];
-            } catch {
-                pending.text = TG_TALK[Math.floor(Math.random() * TG_TALK.length)];
+                await Promise.all(pending.map(async line => {
+                    try {
+                        const others = messages.filter(item => item !== line);
+                        const reply = await replyInChat({ app: 'Telegram', chat: { ...chat, name: line.name }, messages: others });
+                        line.text = String(reply || '').trim() || TG_TALK[Math.floor(Math.random() * TG_TALK.length)];
+                    } catch (error) {
+                        line.text = TG_TALK[Math.floor(Math.random() * TG_TALK.length)];
+                        toast(friendlyError(error));
+                    }
+                }));
             } finally {
                 clearTimeout(guard);
             }
-            chat.preview = pending.text;
+            chat.preview = messages[messages.length - 1]?.text || chat.preview;
             draw();
             saveChat();
         };

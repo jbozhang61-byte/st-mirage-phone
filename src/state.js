@@ -437,6 +437,15 @@ export function normalizeData(raw) {
                 // 对象型 feed（微博是 {hot, posts}）：以前这里直接 continue 丢掉，
                 // 每次 initStore 都会把微博内容清空，看起来就是"内容全没了"
                 data.feeds[appId] = { items, at: Number(feed.at) || 0 };
+            } else if (isObject(feed)) {
+                // Telegram {chats} / Discord {servers} / Gmail {emails} 这类：
+                // setFeed 把字段直接摊在 feed 上，没有 items。
+                // 以前这里被整个丢掉，于是「重进就清空」——现在原样保留。
+                const rest = { ...feed };
+                delete rest.at;
+                if (Object.keys(rest).length) {
+                    data.feeds[appId] = { ...rest, at: Number(feed.at) || 0 };
+                }
             }
         }
     }
