@@ -5,6 +5,7 @@ import { storyContext } from '../st.js';
 import { artFor } from '../art.js';
 import { openPostPage } from './postpage.js';
 import { openGroupCreate, generateMore } from '../groupgen.js';
+import { bindAutoMore } from './feed-common.js';
 
 const FORUMS = ['旧城吧', '夜班吧', '修表铺吧', '雪天吧', '便利店吧'];
 
