@@ -7,8 +7,10 @@ import { getData, getCast, upsertPerson, removePerson, ensureThread } from '../s
 import { characterAvatar, userName, personaDescription, currentCharacter } from '../st.js';
 import { extractCast } from '../ai.js';
 import { changeAvatar, changeAvatarUrl, removeAvatar, avatarUrl } from '../avatars.js';
+import { wxTabs } from './wx-tabs.js';
 
 export function mountContacts(host, { nav }) {
+    nav.setChrome?.('light');
     const body = h('div', { class: 'mp-body' });
     const el = h('div', { class: 'mp-conv' },
         h('div', { class: 'mp-nav' },
@@ -19,6 +21,7 @@ export function mountContacts(host, { nav }) {
         ),
         body,
     );
+    el.appendChild(wxTabs(nav, 'contacts'));
     host.appendChild(el);
 
     let keyword = '';

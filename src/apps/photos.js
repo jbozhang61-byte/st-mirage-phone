@@ -7,6 +7,9 @@ import { ctx } from '../st.js';
 import { generateImage, imageConfig } from '../imagegen.js';
 
 export function mountPhotos(host, { nav }) {
+    let tab = getData().photos.length && !scanChatImages().length ? 'saved' : 'story';
+    let selecting = false;
+    const selected = new Set();
     const body = h('div', { class: 'mp-body' });
     const el = h('div', { class: 'mp-conv' },
         h('div', { class: 'mp-nav' },
@@ -24,9 +27,6 @@ export function mountPhotos(host, { nav }) {
         body,
     );
     host.appendChild(el);
-    let tab = getData().photos.length && !scanChatImages().length ? 'saved' : 'story';
-    let selecting = false;
-    const selected = new Set();
 
     function groupByDate(list) {
         const groups = new Map();

@@ -5,8 +5,10 @@ import { h, icon, avatar, relativeText, sheet, toast } from '../render.js';
 import { getData, getSettings, addMoment, saveNow } from '../store.js';
 import { characterAvatar, personaAvatarUrl, userName } from '../st.js';
 import { generateMoments, commentOnMoment, friendlyError } from '../ai.js';
+import { wxTabs } from './wx-tabs.js';
 
 export function mountMoments(host, { nav }) {
+    nav.setChrome?.('light');
     const list = h('div', { class: 'mp-body' });
     const head = h('div', { class: 'mp-nav' },
         h('button', { class: 'mp-nav__btn', type: 'button', 'aria-label': '返回', onclick: () => nav.home() }, icon('back')),
@@ -16,6 +18,7 @@ export function mountMoments(host, { nav }) {
         h('button', { class: 'mp-nav__btn accent', type: 'button', 'aria-label': '发动态', onclick: () => compose() }, icon('plus')),
     );
     const el = h('div', { class: 'mp-moments' }, head, list);
+    el.appendChild(wxTabs(nav, 'moments'));
     host.appendChild(el);
 
     let busy = false;

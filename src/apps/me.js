@@ -5,13 +5,15 @@ import { getCast } from '../store.js';
 import { changeAvatar, changeAvatarUrl, removeAvatar } from '../avatars.js';
 import { userName, personaAvatarUrl, currentCharacter, personaDescription } from '../st.js';
 import { openFavorites } from '../favorites.js';
+import { wxTabs } from './wx-tabs.js';
 
 
 export function mountMe(host, { nav }) {
-    nav.setChrome?.('dark');
+    nav.setChrome?.('light');
     const el = h('div', { class: 'mp-me-page' });
     const body = h('div', { class: 'mp-me-page__body' });
     el.appendChild(body);
+    el.appendChild(wxTabs(nav, 'me'));
     host.appendChild(el);
 
     function render() {
