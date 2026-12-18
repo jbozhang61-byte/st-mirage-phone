@@ -1221,11 +1221,26 @@ export async function generateComments(item, app = '内容') {
         : strength >= 3
             ? '把这种风格拉到极端，每一句都要顶满，允许夸张。'
             : '正常强度，自然一点，别用力过猛。';
+    const platformHabit = Object.entries({
+        微博: '微博网友：短、快、吃瓜起哄、玩梗，偶尔阴阳怪气。「哈哈哈」「笑死」「蹲后续」「离谱」「有没有一种可能」自然出现，别每条都带。',
+        小红书: '小红书：亲切的姐妹口吻，「蹲一个」「求链接」「被种草了」「不是…吗」，可以带一两个表情。',
+        抖音: '抖音：一句神评或反转短评，「谁懂啊」「笑死」「经典」「所以呢？」。',
+        哔哩: 'B站：玩梗，可能说「前排」「三连」「UP主」「火钳刘明」「下次一定」，别滥用。',
+        知乎: '知乎：爱抬杠、补充资料、先问是不是再问为什么；「谢邀」「利益相关」「编的？」。',
+        X: 'X / Twitter：更冲、更短，可以中英文混着；「This.」「fr」「ratio」「who asked」偶尔出现。',
+        Reddit: 'Reddit：英语或中文 Reddit 腔；「This.」「NTA」「INFO」「source?」「edit: thanks」。',
+        YouTube: 'YouTube：时间戳、求 BGM、字幕、「谁懂」。',
+        Quora: 'Quora：第一人称经验回答腔，「As someone who…」。',
+        Instagram: 'Instagram：短句 + 表情，夸照片。',
+        贴吧: '贴吧：老哥口吻，「楼主」「占楼」「火钳刘明」「滑稽」。',
+        Facebook: 'Facebook：熟人社交口吻，比公开平台更客气。',
+    }).find(([key]) => String(app).includes(key))?.[1] || '';
     const story = storyContext(80, 340).map(line => (line.isUser ? user : line.name) + '：' + line.text).join('\n');
     const memory = memoryContext(12).map(entry => String(entry.text || '').slice(0, 500)).filter(Boolean).join('\n');
     const raw = await generateText({
         system: [
             '你在为一个故事世界里的「' + app + '」生成评论区。',
+            platformHabit ? '这个平台的评论习惯：' + platformHabit : '',
             world ? '世界：' + world : '',
             people.length ? '这个世界的人：' + people.join('、') : '',
             memory ? '记忆库 / 摘要（背景）：\n' + memory : '',
@@ -1233,12 +1248,14 @@ export async function generateComments(item, app = '内容') {
             '评论风格：' + style + (tone ? '（' + tone + '）' : '') + '，强度 ' + Math.round(strength * 100) + '%。',
             '强度说明：' + strengthText,
             '每条评论像真实网友：短、具体、有反应，不要复读标题，不要解释。',
+            '评论可以带 0-3 条楼中楼回复 replies（有人接话、抬杠或追问，不是每条都有）。',
+            '给每条评论一个像真实 App 的相对时间 time（刚刚 / 12分钟前 / 2小时前），以及属地 ip（广东、上海、海外…随便编）；可以给部分评论一个 handle（@开头，X 上要带，其他平台可留空）。',
             '先像个普通人那样反应：遇到离谱、不可能、明显越级的事（比如普通人跟大人物在一起、亲眼见到超自然事件），',
             '第一反应是怀疑、觉得是编的/炒作/玩梗，要求实拍证据，而不是直接相信、羡慕或祝贺。',
             '只有正文里已经给足证据的事，评论才会当真。',
             '可以有分歧：一部分人信，一部分人骂，一部分人玩梗，别写成清一色好评。',
             '昵称要像网名，不要用真实人名列表。',
-            '只输出 JSON：{"comments":[{"name":"网名","text":"评论","likes":12}]}',
+            '只输出 JSON：{"comments":[{"name":"网名","text":"评论","likes":12,"time":"12分钟前","ip":"广东","handle":"@id","replies":[{"name":"网名","text":"接话","likes":1}]}]}',
         ].filter(Boolean).join('\n'),
         prompt: '内容标题：' + (item.title || '') + '\n正文：' + String(item.text || item.desc || '').slice(0, 600) + '\n作者：' + (item.author || '') + '\n生成 5 条评论。',
         length: 900,
@@ -1251,6 +1268,14 @@ export async function generateComments(item, app = '内容') {
         name: String(entry?.name || ('网友' + (index + 1))).slice(0, 20),
         text: String(entry?.text || '').slice(0, 160),
         likes: Math.max(0, Number(entry?.likes) || 0),
+        time: String(entry?.time || '').slice(0, 16),
+        ip: String(entry?.ip || '').slice(0, 16),
+        handle: String(entry?.handle || '').slice(0, 24),
+        replies: (Array.isArray(entry?.replies) ? entry.replies : []).slice(0, 3).map(reply => ({
+            name: String(reply?.name || '网友').slice(0, 20),
+            text: String(reply?.text || '').slice(0, 120),
+            likes: Math.max(0, Number(reply?.likes) || 0),
+        })).filter(reply => reply.text),
     })).filter(entry => entry.text);
 }
 

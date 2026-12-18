@@ -11,9 +11,30 @@ function hash(text) {
     return value >>> 0;
 }
 
+/** 把调用方传进来的平台名换成短 slug，给每个 App 的评论区套自己的皮。 */
+export function commentAppSlug(app) {
+    const s = String(app || '');
+    if (s.includes('微博')) return 'weibo';
+    if (s.includes('小红书')) return 'xhs';
+    if (s.includes('抖音')) return 'tiktok';
+    if (s.includes('哔哩')) return 'bili';
+    if (s === 'X' || s.includes('Twitter')) return 'x';
+    if (s.includes('Instagram')) return 'instagram';
+    if (s.includes('YouTube')) return 'youtube';
+    if (s.includes('Reddit')) return 'reddit';
+    if (s.includes('知乎')) return 'zhihu';
+    if (s.includes('Quora')) return 'quora';
+    if (s.includes('贴吧')) return 'tieba';
+    if (s.includes('Facebook')) return 'facebook';
+    if (s.includes('Patreon')) return 'patreon';
+    if (s.includes('朋友圈')) return 'moments';
+    return 'generic';
+}
+
 export function createComments(item, app = '评论') {
     const style = getSettings().ai?.commentStyle || '真实网友';
     const baseKey = 'c_' + hash(app + '|' + style + '|' + String(item.id || item.title || item.text || '')).toString(36);
+    const slug = commentAppSlug(app);
     let comments = [];
     let loading = false;
     let error = '';
@@ -23,8 +44,19 @@ export function createComments(item, app = '评论') {
     const list = h('div', { class: 'mp-cm__list' });
     const refresh = h('button', { type: 'button', class: 'mp-cm__refresh', 'aria-label': '换一批评论' }, icon('refresh'));
     const star = favoriteButton({ app, item, extra: { title: item.title || '', body: item.text || '' } });
+    const root = h('div', { class: 'mp-cm', 'data-app': slug }, head, list);
 
     function key() { return baseKey; }
+
+    function persist() {
+        const data = getData();
+        data.comments = data.comments || {};
+        data.comments[key()] = comments.map(entry => ({
+            ...entry,
+            replies: Array.isArray(entry.replies) ? entry.replies.map(reply => ({ ...reply })) : [],
+        }));
+        saveNow('data');
+    }
 
     function draw() {
         head.innerHTML = '';
@@ -39,12 +71,19 @@ export function createComments(item, app = '评论') {
             return;
         }
         for (const comment of comments) {
-            list.appendChild(h('div', { class: 'mp-cm__row' },
-                avatar({ name: comment.name, size: 30 }),
+            const liked = !!comment.liked;
+            const count = Math.max(0, Number(comment.likes) || 0) + (liked ? 1 : 0);
+            const replies = Array.isArray(comment.replies) ? comment.replies.filter(reply => reply && String(reply.text || '').trim()) : [];
+            const when = String(comment.time || '刚刚');
+            const place = comment.ip ? ' · ' + comment.ip : '';
+            list.appendChild(h('div', { class: 'mp-cm__row' + (liked ? ' is-liked' : '') },
+                avatar({ name: comment.name, size: 34 }),
                 h('div', { class: 'mp-cm__main' },
-                    h('div', { class: 'mp-cm__name', text: comment.name }),
+                    h('div', { class: 'mp-cm__top' },
+                        h('span', { class: 'mp-cm__name', text: comment.name }),
+                        comment.handle ? h('span', { class: 'mp-cm__handle', text: comment.handle }) : null),
                     h('div', { class: 'mp-cm__text', text: comment.text }),
-                    h('div', { class: 'mp-cm__meta' }, h('span', { text: '刚刚 · ' }),
+                    h('div', { class: 'mp-cm__meta' }, h('span', { text: when + place + ' · ' }),
                         h('button', {
                             type: 'button', class: 'mp-cm__reply', text: '回复',
                             onclick: () => {
@@ -53,8 +92,17 @@ export function createComments(item, app = '评论') {
                                 else toast('这个页面的输入框没接上');
                             },
                         })),
+                    replies.length ? h('div', { class: 'mp-cm__replies' },
+                        ...replies.map(reply => h('div', { class: 'mp-cm__replyline' },
+                            h('b', { text: reply.name || '网友' }),
+                            h('span', { text: '：' + reply.text }),
+                            reply.likes ? h('span', { class: 'mp-cm__rlikes', text: ' ♡ ' + reply.likes }) : null)),
+                    ) : null,
                 ),
-                h('button', { type: 'button', class: 'mp-cm__like', onclick: () => { comment.likes = (comment.likes || 0) + 1; draw(); } }, icon('heart'), String(comment.likes || 0)),
+                h('button', {
+                    type: 'button', class: 'mp-cm__like' + (liked ? ' on' : ''), 'aria-label': '赞', 'aria-pressed': String(liked),
+                    onclick: () => { comment.liked = !comment.liked; persist(); draw(); },
+                }, icon('heart'), String(count)),
             ));
         }
     }
@@ -71,10 +119,7 @@ export function createComments(item, app = '评论') {
         try {
             const next = await generateComments(item, app);
             comments = next;
-            const data = getData();
-            data.comments = data.comments || {};
-            data.comments[key()] = next;
-            saveNow('data');
+            persist();
         } catch (err) {
             error = friendlyError(err);
         } finally {
@@ -88,18 +133,14 @@ export function createComments(item, app = '评论') {
     load();
 
     return {
-        el: h('div', { class: 'mp-cm' }, head, list),
+        el: root,
         setQuoter: fn => { quoter = typeof fn === 'function' ? fn : null; },
         refresh: () => load(true),
         add: text => {
             const value = String(text || '').trim();
             if (!value) return false;
-            comments.unshift({ name: userName() || '我', text: value, likes: 0 });
-            // 以前只改内存，页面一关就回到旧缓存，看起来像"回复没生效"
-            const data = getData();
-            data.comments = data.comments || {};
-            data.comments[key()] = comments.map(entry => ({ ...entry }));
-            saveNow('data');
+            comments.unshift({ name: userName() || '我', text: value, likes: 0, time: '刚刚', mine: true, replies: [] });
+            persist();
             draw();
             return true;
         },
@@ -116,6 +157,8 @@ export function openComments(item, app = '评论') {
         panel.add(text);
         input.value = '';
     };
-    sheet({ title: '评论', content: h('div', {}, panel.el, h('div', { class: 'mp-cm__composer' }, input, h('button', { type: 'button', class: 'mp-cm__send', onclick: send }, '发送'))) });
+    const dlg = sheet({ title: '评论', content: h('div', {}, panel.el, h('div', { class: 'mp-cm__composer' }, input, h('button', { type: 'button', class: 'mp-cm__send', onclick: send }, '发送'))) });
+    dlg.el.classList.add('mp-cm-sheet');
+    dlg.el.setAttribute('data-app', commentAppSlug(app));
     setTimeout(() => input.focus?.(), 200);
 }

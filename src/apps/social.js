@@ -65,6 +65,10 @@ function mount(host, nav, appId) {
         });
     }
 
+    function persistSocial() {
+        try { setFeed(appId, items); saveNow('data'); } catch { /* ignore */ }
+    }
+
     function render(list) {
         items = Array.isArray(list) ? list : [];
         body.innerHTML = '';
@@ -137,7 +141,7 @@ function mount(host, nav, appId) {
                     h('div', { class: 'mp-soc__line' }, h('b', { text: item.author }), h('span', { class: 'mp-soc__handle', text: item.handle + ' · ' + item.time })),
                     h('div', { class: 'mp-soc__text', text: item.text }),
                     h('div', { class: 'mp-soc__acts' },
-                        h('span', {}, icon('comment'), num(item.reposts)), h('span', {}, icon('refresh'), num(item.likes)), h('span', {}, icon('heart'), num(item.comments))),
+                        h('span', {}, icon('comment'), num(item.comments)), h('span', {}, icon('refresh'), num(item.reposts)), h('span', {}, icon('heart'), num(item.likes))),
                 ),
             ));
         }
@@ -201,6 +205,7 @@ function mount(host, nav, appId) {
                                 item.liked = !item.liked;
                                 heart.classList.toggle('on', item.liked);
                                 heart.lastChild.textContent = num(item.likes + (item.liked ? 1 : 0));
+                                persistSocial();
                             });
                             return heart;
                         })(),
@@ -289,9 +294,23 @@ function mount(host, nav, appId) {
                                 toast(data.follows[item.author] ? '已关注 ' + item.author : '已取消关注');
                             },
                         }) : null,
-                        h('button', { type: 'button', class: 'mp-soc__detail-btn', onclick: () => toast('已点赞') }, '♥ 赞'),
+                        (() => {
+                            const count = Number(item.likes ?? item.votes ?? item.answers ?? 0) || 0;
+                            const like = h('button', { type: 'button', class: 'mp-soc__detail-btn' + (item.liked ? ' is-liked' : ''), onclick: () => {
+                                item.liked = !item.liked;
+                                like.classList.toggle('is-liked', !!item.liked);
+                                like.textContent = (item.liked ? '♥ 已赞 ' : '♥ 赞 ') + num(count + (item.liked ? 1 : 0));
+                                persistSocial();
+                            } }, (item.liked ? '♥ 已赞 ' : '♥ 赞 ') + num(count + (item.liked ? 1 : 0)));
+                            return like;
+                        })(),
                         h('button', { type: 'button', class: 'mp-soc__detail-btn', onclick: () => comments.refresh() }, '换评论'),
-                        h('button', { type: 'button', class: 'mp-soc__detail-btn', onclick: () => toast('已收藏') }, '收藏'),
+                        h('button', { type: 'button', class: 'mp-soc__detail-btn' + (item.favorited ? ' is-liked' : ''), text: item.favorited ? '★ 已收藏' : '☆ 收藏', onclick: event => {
+                            item.favorited = !item.favorited;
+                            event.currentTarget.textContent = item.favorited ? '★ 已收藏' : '☆ 收藏';
+                            persistSocial();
+                            toast(item.favorited ? '已收藏' : '已取消收藏');
+                        } }),
                     ),
                 ),
                 comments.el,

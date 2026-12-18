@@ -1,0 +1,97 @@
+/* =========================================================
+   评论区：每个 App 一套像真软件的评论样式
+   ========================================================= */
+
+html .mp-root .mp-cm { --cm-accent: #ff8200; }
+html .mp-root .mp-cm-sheet { --cm-accent: #ff8200; }
+html .mp-root .mp-cm[data-app="x"], html .mp-root .mp-cm-sheet[data-app="x"] { --cm-accent: #1d9bf0; }
+html .mp-root .mp-cm[data-app="instagram"], html .mp-root .mp-cm-sheet[data-app="instagram"] { --cm-accent: #c13584; }
+html .mp-root .mp-cm[data-app="xhs"], html .mp-root .mp-cm-sheet[data-app="xhs"] { --cm-accent: #ff2442; }
+html .mp-root .mp-cm[data-app="tiktok"], html .mp-root .mp-cm-sheet[data-app="tiktok"] { --cm-accent: #fe2c55; }
+html .mp-root .mp-cm[data-app="bili"], html .mp-root .mp-cm-sheet[data-app="bili"] { --cm-accent: #00aeec; }
+html .mp-root .mp-cm[data-app="zhihu"], html .mp-root .mp-cm-sheet[data-app="zhihu"] { --cm-accent: #0066ff; }
+html .mp-root .mp-cm[data-app="reddit"], html .mp-root .mp-cm-sheet[data-app="reddit"] { --cm-accent: #ff4500; }
+html .mp-root .mp-cm[data-app="quora"], html .mp-root .mp-cm-sheet[data-app="quora"] { --cm-accent: #b92b27; }
+html .mp-root .mp-cm[data-app="youtube"], html .mp-root .mp-cm-sheet[data-app="youtube"] { --cm-accent: #ff0000; }
+
+html .mp-root .mp-cm__head { font-size: 12.5px !important; color: #8a8a8f !important; margin-bottom: 8px !important; }
+html .mp-root .mp-cm__row { gap: 10px !important; padding: 12px 0 !important; border-bottom: 1px solid rgba(0,0,0,.07) !important; align-items: flex-start !important; }
+html .mp-root .mp-cm__main { min-width: 0; flex: 1 1 auto; }
+html .mp-root .mp-cm__top { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+html .mp-root .mp-cm__name { font-size: 13.5px !important; font-weight: 600 !important; line-height: 1.3 !important; color: #3a3a42 !important; }
+html .mp-root .mp-cm__handle { font-size: 12px !important; color: #8a8a90 !important; font-weight: 400; }
+html .mp-root .mp-cm__text { font-size: 14.5px !important; line-height: 1.55 !important; color: #1a1a1a !important; margin-top: 2px !important; word-break: break-word; }
+html .mp-root .mp-cm__meta { font-size: 11.5px !important; color: #8a8a90 !important; margin-top: 4px !important; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+html .mp-root .mp-cm__reply { background: none !important; border: 0 !important; padding: 0 !important; margin: 0 !important; height: auto !important; min-height: 0 !important; width: auto !important; color: inherit !important; font: inherit !important; line-height: inherit !important; display: inline !important; cursor: pointer; }
+html .mp-root .mp-cm__reply:hover { text-decoration: underline; }
+html .mp-root .mp-cm__like { min-width: 30px; padding: 2px 0 0 0 !important; gap: 2px; font-size: 11px !important; color: #9a9aa0 !important; background: none !important; border: 0 !important; }
+html .mp-root .mp-cm__like .mp-ic { width: 17px !important; height: 17px !important; }
+html .mp-root .mp-cm__like.on { color: var(--cm-accent) !important; }
+html .mp-root .mp-cm__like.on .mp-ic { fill: currentColor; }
+html .mp-root .mp-cm__replies { margin-top: 6px; padding: 7px 9px; border-radius: 8px; background: #f6f6f7; display: flex; flex-direction: column; gap: 3px; }
+html .mp-root .mp-cm__replyline { font-size: 12.5px; line-height: 1.5; color: #3a3a42; }
+html .mp-root .mp-cm__replyline b { font-weight: 600; color: var(--cm-accent) !important; }
+html .mp-root .mp-cm__rlikes { color: #9a9aa0; font-size: 11px; }
+
+/* 评论区弹层：浅色 App 用白底，跟整台手机一致 */
+html .mp-root .mp-sheet-panel.mp-cm-sheet { background: #ffffff !important; color: #111111 !important; }
+html .mp-root .mp-sheet-panel.mp-cm-sheet .mp-sheet-title { color: #111111 !important; }
+html .mp-root .mp-cm-sheet .mp-sheet-head { background: #ffffff !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-sheet-head { background: #000000 !important; }
+html .mp-root .mp-sheet-panel.mp-cm-sheet .mp-sheet-close { color: #666666 !important; background: transparent !important; }
+html .mp-root .mp-cm-sheet .mp-cm__name { color: #3a3a42 !important; }
+html .mp-root .mp-cm-sheet .mp-cm__text { color: #1a1a1a !important; }
+html .mp-root .mp-cm-sheet .mp-cm__meta { color: #8a8a90 !important; }
+html .mp-root .mp-cm-sheet .mp-cm__head { color: #8a8a90 !important; }
+html .mp-root .mp-cm-sheet .mp-cm__composer { background: #ffffff !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__composer { background: #000000 !important; }
+html .mp-root .mp-cm-sheet .mp-cm__input { background: #f2f2f5 !important; color: #222 !important; border: 0 !important; border-radius: 18px !important; padding: 10px 14px !important; font-size: 15px !important; }
+html .mp-root .mp-cm-sheet .mp-cm__send { background: var(--cm-accent) !important; color: #ffffff !important; border-radius: 18px !important; height: 40px !important; min-width: 56px !important; font-size: 14px !important; font-weight: 600 !important; padding: 0 14px !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] { background: #000000 !important; color: #e7e9ea !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-sheet-title, html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__name { color: #e7e9ea !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__text { color: #e7e9ea !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__meta, html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__head { color: #71767b !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__input { background: #16181c !important; color: #e7e9ea !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__replies { background: #16181c !important; }
+html .mp-root .mp-cm-sheet[data-app="x"] .mp-cm__replyline { color: #c9cdd2 !important; }
+
+/* X 的回复嵌在深色详情页里 */
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__name { color: #e7e9ea !important; }
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__text { color: #e7e9ea !important; }
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__meta, html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__head { color: #71767b !important; }
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__row { border-color: rgba(255,255,255,.12) !important; }
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__replies { background: #16181c !important; }
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__replyline { color: #c9cdd2 !important; }
+html .mp-root .mp-soc.is-dark .mp-cm[data-app="x"] .mp-cm__replyline b { color: #1d9bf0 !important; }
+
+/* Instagram：用户名和评论在同一行 */
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__top { display: inline; }
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__name { display: inline !important; color: #262626 !important; font-size: 13.5px !important; }
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__text { display: inline !important; font-size: 13.5px !important; color: #262626 !important; }
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__meta { font-size: 11px !important; }
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__like { border: 0 !important; }
+
+/* 小红书 */
+html .mp-root .mp-cm[data-app="xhs"] .mp-cm__name { font-size: 14px !important; color: #666666 !important; font-weight: 500 !important; }
+html .mp-root .mp-cm[data-app="xhs"] .mp-cm__text { font-size: 15px !important; color: #1a1a1a !important; }
+html .mp-root .mp-cm[data-app="xhs"] .mp-cm__like { color: #999 !important; }
+
+/* 哔哩哔哩 / 抖音 */
+html .mp-root .mp-cm[data-app="bili"] .mp-cm__name { color: #61666d !important; }
+html .mp-root .mp-cm[data-app="bili"] .mp-cm__text { font-size: 15px !important; }
+html .mp-root .mp-cm[data-app="tiktok"] .mp-cm__name { color: #8b8b8b !important; font-weight: 500 !important; }
+
+/* 微博：名字深色、点赞橙色、楼中楼浅灰 */
+html .mp-root .mp-cm[data-app="weibo"] .mp-cm__name { color: #333333 !important; }
+html .mp-root .mp-cm[data-app="weibo"] .mp-cm__text { color: #171717 !important; }
+
+/* 长评论列表在页面内不截断，弹层里给足滚动空间 */
+html .mp-root .mp-cm-sheet .mp-cm__list { max-height: 50vh; }
+
+/* Instagram：用户名和评论文字同一行时要留一个空格；handle 也一样 */
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__name { margin-right: 6px; }
+html .mp-root .mp-cm[data-app="instagram"] .mp-cm__handle { margin-left: 4px; }
+
+/* 浅色详情页（Instagram 等）的「关注 / 赞 / 换评论 / 收藏」按钮：以前继承深色主题的浅字，白底看不见 */
+html .mp-root .mp-soc:not(.is-dark) .mp-soc-page .mp-soc__detail-btn { color: #1d1d1f !important; border-color: rgba(0, 0, 0, .14) !important; background: #f7f7f8 !important; }
+html .mp-root .mp-soc:not(.is-dark) .mp-soc-page .mp-soc__detail-btn.is-liked { color: #e0245e !important; border-color: rgba(224, 36, 94, .3) !important; background: #fff0f5 !important; }
