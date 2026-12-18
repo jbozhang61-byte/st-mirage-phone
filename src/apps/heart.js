@@ -233,15 +233,20 @@ export function mountHeart(host, { nav }) {
 
     function enablePickerDrag(el) {
         let drag = null;
+        // 只有真的拖动了才 pointer capture。一下 pointerdown 就 capture 的话，Chrome 会把
+        // pointerup/click 改派到容器上，按钮自己的 onclick 永远收不到（点了没反应）。
         el.addEventListener('pointerdown', event => {
+            if (event.button !== 0) return;
             drag = { id: event.pointerId, x: event.clientX, left: el.scrollLeft, moved: false };
-            el.setPointerCapture?.(event.pointerId);
         });
         el.addEventListener('pointermove', event => {
             if (!drag || event.pointerId !== drag.id) return;
             const dx = event.clientX - drag.x;
             if (!drag.moved && Math.abs(dx) < 4) return;
-            drag.moved = true;
+            if (!drag.moved) {
+                drag.moved = true;
+                try { el.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
+            }
             el.scrollLeft = drag.left - dx;
             event.preventDefault();
         });
@@ -252,6 +257,7 @@ export function mountHeart(host, { nav }) {
         };
         el.addEventListener('pointerup', end);
         el.addEventListener('pointercancel', end);
+        el.addEventListener('dragstart', event => event.preventDefault());
     }
 
     function renderSelf() {

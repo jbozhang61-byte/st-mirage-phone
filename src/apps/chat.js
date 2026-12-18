@@ -922,17 +922,20 @@ function enableDragScroll(el) {
     let lastDrag = 0;
     el.addEventListener('pointerdown', event => {
         if (event.button !== 0) return;
-        drag = { x: event.clientX, left: el.scrollLeft, moved: false };
-        el.setPointerCapture?.(event.pointerId);
+        drag = { id: event.pointerId, x: event.clientX, left: el.scrollLeft, moved: false };
+        // 不要一 pointerdown 就 capture：Chrome 会把 pointerup/click 改派给容器，
+        // 里面的快捷按钮（图片、语音…）onclick 就收不到，点了没反应。拖动超过阈值才 capture。
     });
     el.addEventListener('pointermove', event => {
-        if (!drag) return;
+        if (!drag || event.pointerId !== drag.id) return;
         const dx = event.clientX - drag.x;
-        if (Math.abs(dx) > 4) {
+        if (!drag.moved && Math.abs(dx) <= 4) return;
+        if (!drag.moved) {
             drag.moved = true;
-            el.scrollLeft = drag.left - dx;
-            event.preventDefault();
+            try { el.setPointerCapture?.(event.pointerId); } catch { /* ignore */ }
         }
+        el.scrollLeft = drag.left - dx;
+        event.preventDefault();
     });
     const end = () => {
         if (drag?.moved) lastDrag = Date.now();
