@@ -112,3 +112,32 @@ html body .mp-tg__media .mp-chip { background: #f2f2f7 !important; color: #007af
 html body .mp-tg-page .mp-cm__composer { background: #ffffff !important; padding: 8px 10px 14px !important; border-top: .5px solid #e0e0e0 !important; }
 html body .mp-tg-page .mp-cm__input { background: #f2f2f7 !important; color: #111 !important; border: 0 !important; border-radius: 18px !important; padding: 10px 14px !important; font-size: 15.5px !important; }
 html body .mp-tg-page .mp-cm__send { background: #007aff !important; color: #ffffff !important; border-radius: 18px !important; min-width: 56px !important; font-size: 14px !important; }
+
+/* ============ 贴吧：修复吧名 tab 被压扁 & 顶栏按钮看不清 ============ */
+.mp-app[data-app="tieba"] .mp-tb__forums { flex: 0 0 auto !important; height: auto !important; padding: 8px 12px 8px !important; }
+.mp-app[data-app="tieba"] .mp-tb__forum { height: auto !important; min-height: 26px !important; line-height: 1.5 !important; font-size: 12px !important; padding: 4px 12px !important; display: inline-flex !important; align-items: center; box-sizing: border-box; }
+.mp-app[data-app="tieba"] .mp-tb__bar .mp-nav__btn { color: #4e5969 !important; }
+
+/* ============ 顶栏左上角品牌不要被全局返回钮压住 ============ */
+.mp-screen .mp-app[data-app="weibo"] .mp-wb__brand { margin-left: 32px; }
+.mp-screen .mp-app[data-app="xhs"] .mp-xhs__brand { margin-left: 32px; }
+.mp-screen .mp-app[data-app="bili"] .mp-bl__brand { margin-left: 32px; }
+.mp-screen .mp-app[data-app="tiktok"] .mp-tt__head { padding-left: 42px !important; box-sizing: border-box !important; }
+
+/* ============ 浅色 App 里隐形的文字：tab / 品牌 / Signal 联系人 ============ */
+.mp-screen .mp-app[data-app="weibo"] .mp-wb__tab,
+.mp-screen .mp-app[data-app="instagram"] .mp-wb__tab,
+.mp-screen .mp-app[data-app="reddit"] .mp-wb__tab,
+.mp-screen .mp-app[data-app="zhihu"] .mp-wb__tab,
+.mp-screen .mp-app[data-app="quora"] .mp-wb__tab,
+.mp-screen .mp-app[data-app="youtube"] .mp-wb__tab { color: #8c8c92 !important; }
+.mp-screen .mp-app[data-app="weibo"] .mp-wb__tab.on,
+.mp-screen .mp-app[data-app="instagram"] .mp-wb__tab.on,
+.mp-screen .mp-app[data-app="reddit"] .mp-wb__tab.on,
+.mp-screen .mp-app[data-app="zhihu"] .mp-wb__tab.on,
+.mp-screen .mp-app[data-app="quora"] .mp-wb__tab.on,
+.mp-screen .mp-app[data-app="youtube"] .mp-wb__tab.on { color: #1a1a1a !important; }
+.mp-screen .mp-app[data-app="x"] .mp-soc__brand { color: #ffffff !important; }
+.mp-screen .mp-app[data-app="signal"] { --mp-text: #1a1a1a; --mp-text-2: #55555c; --mp-text-3: #8a8a8e; --mp-line: #e5e5ea; --mp-field: #f2f2f7; color: #1a1a1a; }
+.mp-screen .mp-app[data-app="signal"] .mp-sg__top b { color: #1a1a1a !important; }
+.mp-screen .mp-app[data-app="signal"] .mp-sg__bname { color: #6e6e73 !important; }
