@@ -1,0 +1,111 @@
+/* ========================================================================
+   原生 App 观感 · 第二批：设置(iOS) / 备忘录(iOS) / 相册(iOS) / 钱包(微信支付)
+   ======================================================================== */
+
+/* ---------- 设置 ---------- */
+.mp-screen:has(.mp-app[data-app="settings"]) { background: #f2f2f7; }
+.mp-screen:has(.mp-app[data-app="settings"]) > .mp-wallpaper { display: none; }
+.mp-screen .mp-app[data-app="settings"] {
+    --mp-text: #111; --mp-text-2: #3c3c43; --mp-text-3: #8a8a8e;
+    --mp-card: #fff; --mp-card-hover: #e9e9ee; --mp-field: #f2f2f7;
+    --mp-line: rgba(60,60,67,.18); --mp-line-strong: rgba(60,60,67,.26);
+    --mp-accent: #007aff; --mp-accent-rgb: 0,122,255; --mp-accent-ink: #fff;
+    --mp-screen-bg: #f2f2f7; --mp-glass: #f9f9f9; background: #f2f2f7; color: #111;
+}
+.mp-screen .mp-app[data-app="settings"] .mp-nav { background: #f2f2f7; border-bottom: 0; }
+.mp-screen .mp-app[data-app="settings"] .mp-nav__title { font-size: 19px; font-weight: 700; }
+.mp-screen .mp-app[data-app="settings"] .mp-nav__btn { color: #007aff; }
+.mp-screen .mp-app[data-app="settings"] .mp-settings { padding: 12px 16px 44px; gap: 20px; }
+.mp-screen .mp-app[data-app="settings"] .mp-section__title { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: #6d6d72; padding: 0 16px 6px; }
+.mp-screen .mp-app[data-app="settings"] .mp-card { border-radius: 10px; border: 0; background: #fff; }
+.mp-screen .mp-app[data-app="settings"] .mp-row { min-height: 46px; padding: 10px 14px; gap: 12px; border-top: .5px solid rgba(60,60,67,.2); }
+.mp-screen .mp-app[data-app="settings"] .mp-row:first-child { border-top: 0; }
+.mp-screen .mp-app[data-app="settings"] .mp-row__icon { width: 30px; height: 30px; border-radius: 7px; background: #007aff; color: #fff; }
+.mp-screen .mp-app[data-app="settings"] .mp-row__icon .mp-ic { width: 17px; height: 17px; }
+.mp-screen .mp-app[data-app="settings"] .mp-row__label { font-size: 16px; font-weight: 400; }
+.mp-screen .mp-app[data-app="settings"] .mp-row__hint { font-size: 12px; color: #8a8a8e; margin-top: 2px; }
+.mp-screen .mp-app[data-app="settings"] .mp-row__value { font-size: 15px; color: #8a8a8e; }
+.mp-screen .mp-app[data-app="settings"] .mp-skins { gap: 8px; }
+.mp-screen .mp-app[data-app="settings"] .mp-skin { border: 1px solid rgba(60,60,67,.18); border-radius: 9px; padding: 5px; background: #f7f7fa; }
+.mp-screen .mp-app[data-app="settings"] .mp-skin.on { border-color: #007aff; box-shadow: 0 0 0 1px #007aff; }
+.mp-screen .mp-app[data-app="settings"] .mp-skin__preview { height: 36px; border-radius: 5px; margin-bottom: 4px; }
+.mp-screen .mp-app[data-app="settings"] .mp-skin b { font-size: 11px; font-weight: 600; }
+.mp-screen .mp-app[data-app="settings"] .mp-skin small { font-size: 8.5px; }
+.mp-screen .mp-app[data-app="settings"] .mp-choices { padding: 4px 14px 10px; gap: 6px; }
+.mp-screen .mp-app[data-app="settings"] .mp-choice { border-radius: 7px; font-size: 13px; font-weight: 500; padding: 5px 12px; }
+.mp-screen .mp-app[data-app="settings"] .mp-swatches { padding: 8px 14px 12px; }
+.mp-screen .mp-app[data-app="settings"] .mp-swatch.on { border-color: #007aff; box-shadow: 0 0 0 2px rgba(0,122,255,.25); }
+.mp-screen .mp-app[data-app="settings"] .mp-range__top { font-size: 13px; }
+.mp-screen .mp-app[data-app="settings"] .mp-field textarea { border-radius: 8px; font-size: 15px; }
+.mp-screen .mp-app[data-app="settings"] .mp-wallpapers { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 10px 14px 12px; }
+.mp-screen .mp-app[data-app="settings"] .mp-wall-card { border-radius: 8px; }
+.mp-screen .mp-app[data-app="settings"] .mp-field-list { gap: 8px; }
+
+/* ---------- 备忘录 ---------- */
+.mp-screen:has(.mp-app[data-app="notes"]) { background: #fff; }
+.mp-screen:has(.mp-app[data-app="notes"]) > .mp-wallpaper { display: none; }
+.mp-screen .mp-app[data-app="notes"] {
+    --mp-text: #111; --mp-text-2: #3c3c43; --mp-text-3: #8e8e93;
+    --mp-card: #fff; --mp-card-hover: #f2f2f7; --mp-field: #f2f2f7;
+    --mp-line: rgba(60,60,67,.18); --mp-line-strong: rgba(60,60,67,.26);
+    --mp-accent: #ffcc00; --mp-accent-rgb: 255,204,0; --mp-accent-ink: #1c1c1e;
+    --mp-screen-bg: #fff; --mp-glass: #fafafa; background: #fff; color: #111;
+}
+.mp-screen .mp-app[data-app="notes"] .mp-nav { background: #fff; border-bottom: .5px solid rgba(60,60,67,.2); }
+.mp-screen .mp-app[data-app="notes"] .mp-nav__title { font-size: 18px; font-weight: 700; }
+.mp-screen .mp-app[data-app="notes"] .mp-nav__btn { color: #d9a300; }
+.mp-screen .mp-app[data-app="notes"] .mp-note-search { margin: 8px 16px 4px; padding: 7px 10px; border-radius: 10px; background: #f2f2f7; border: 0; }
+.mp-screen .mp-app[data-app="notes"] .mp-note-search input { font-size: 14px; }
+.mp-screen .mp-app[data-app="notes"] .mp-notes { display: flex; flex-direction: column; align-items: stretch; padding: 0 0 24px; gap: 0; }
+.mp-screen .mp-app[data-app="notes"] .mp-note { min-height: 0; padding: 12px 18px; border-radius: 0; border: 0; border-bottom: .5px solid rgba(60,60,67,.16); background: #fff; box-shadow: none; overflow: visible; }
+.mp-screen .mp-app[data-app="notes"] .mp-note:active { transform: none; background: #f2f2f7; }
+.mp-screen .mp-app[data-app="notes"] .mp-note.is-pinned { box-shadow: none; border-color: rgba(60,60,67,.16); }
+.mp-screen .mp-app[data-app="notes"] .mp-note__text { font-size: 16px; line-height: 1.4; -webkit-line-clamp: 2; color: #111; }
+.mp-screen .mp-app[data-app="notes"] .mp-note__time { font-size: 12px; margin-top: 4px; color: #8e8e93; }
+.mp-screen .mp-app[data-app="notes"] .mp-note__pin { color: #d9a300; }
+
+/* ---------- 相册 ---------- */
+.mp-screen:has(.mp-app[data-app="photos"]) { background: #fff; }
+.mp-screen:has(.mp-app[data-app="photos"]) > .mp-wallpaper { display: none; }
+.mp-screen .mp-app[data-app="photos"] {
+    --mp-text: #111; --mp-text-2: #3c3c43; --mp-text-3: #8e8e93;
+    --mp-card: #fff; --mp-card-hover: #f2f2f7; --mp-field: #f2f2f7;
+    --mp-line: rgba(60,60,67,.18); --mp-line-strong: rgba(60,60,67,.26);
+    --mp-accent: #007aff; --mp-accent-rgb: 0,122,255; --mp-accent-ink: #fff;
+    --mp-screen-bg: #fff; --mp-glass: #fafafa; background: #fff; color: #111;
+}
+.mp-screen .mp-app[data-app="photos"] .mp-nav { background: #fff; border-bottom: .5px solid rgba(60,60,67,.16); }
+.mp-screen .mp-app[data-app="photos"] .mp-nav__title { font-size: 19px; font-weight: 700; }
+.mp-screen .mp-app[data-app="photos"] .mp-nav__btn { color: #007aff; }
+.mp-screen .mp-app[data-app="photos"] .mp-seg { background: #e9e9ee; border-radius: 9px; padding: 2px; margin: 6px 16px 8px; }
+.mp-screen .mp-app[data-app="photos"] .mp-seg button { font-size: 13px; font-weight: 500; border-radius: 7px; padding: 5px 0; }
+.mp-screen .mp-app[data-app="photos"] .mp-seg button.on { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.16); }
+.mp-screen .mp-app[data-app="photos"] .mp-photos { padding: 0 2px 20px; }
+.mp-screen .mp-app[data-app="photos"] .mp-photo-date { font-size: 14px; font-weight: 600; color: #111; margin: 14px 10px 6px; letter-spacing: 0; }
+.mp-screen .mp-app[data-app="photos"] .mp-photo-grid { gap: 2px; }
+.mp-screen .mp-app[data-app="photos"] .mp-photo-tile__cap { display: none; }
+
+/* ---------- 钱包 ---------- */
+.mp-screen:has(.mp-app[data-app="wallet"]) { background: #f5f5f5; }
+.mp-screen:has(.mp-app[data-app="wallet"]) > .mp-wallpaper { display: none; }
+.mp-screen .mp-app[data-app="wallet"] {
+    --mp-text: #191919; --mp-text-2: #4c4c4c; --mp-text-3: #9a9a9a;
+    --mp-card: #fff; --mp-card-hover: #f3f3f3; --mp-field: #f2f2f2;
+    --mp-line: rgba(0,0,0,.08); --mp-line-strong: rgba(0,0,0,.15);
+    --mp-accent: #07c160; --mp-accent-rgb: 7,193,96; --mp-accent-ink: #fff;
+    --mp-screen-bg: #f5f5f5; --mp-glass: #f7f7f7; background: #f5f5f5; color: #191919;
+}
+.mp-screen .mp-app[data-app="wallet"] .mp-nav { background: #f5f5f5; }
+.mp-screen .mp-app[data-app="wallet"] .mp-nav__title { font-size: 17px; font-weight: 600; }
+.mp-screen .mp-app[data-app="wallet"] .mp-wallet-card { margin: 10px 16px 12px; padding: 18px 20px; border-radius: 12px; background: linear-gradient(135deg, #07c160, #07a557); box-shadow: none; color: #fff; }
+.mp-screen .mp-app[data-app="wallet"] .mp-wallet-card__label { font-size: 12px; letter-spacing: 0; opacity: .85; }
+.mp-screen .mp-app[data-app="wallet"] .mp-wallet-card__amount { font-size: 38px; font-weight: 500; letter-spacing: 0; margin: 4px 0 12px; }
+.mp-screen .mp-app[data-app="wallet"] .mp-wallet-card__row { font-size: 12px; opacity: .9; }
+.mp-screen .mp-app[data-app="wallet"] .mp-chips { padding: 4px 16px 0; }
+.mp-screen .mp-app[data-app="wallet"] .mp-letter { padding-left: 16px; }
+.mp-screen .mp-app[data-app="wallet"] .mp-bills { padding: 0 0 20px; gap: 0; background: #fff; }
+.mp-screen .mp-app[data-app="wallet"] .mp-bill { border-radius: 0; padding: 12px 16px; background: #fff; transition: none; border-bottom: .5px solid #eee; }
+.mp-screen .mp-app[data-app="wallet"] .mp-bill__title { font-size: 15.5px; font-weight: 500; }
+.mp-screen .mp-app[data-app="wallet"] .mp-bill__sub { font-size: 12px; }
+.mp-screen .mp-app[data-app="wallet"] .mp-bill__amount { font-size: 16px; font-weight: 600; }
+.mp-screen .mp-app[data-app="wallet"] .mp-bill__amount.in { color: #07c160; }

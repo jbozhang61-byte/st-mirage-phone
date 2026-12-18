@@ -6,6 +6,7 @@ import { getData, addNote, removeNote, saveNow } from '../store.js';
 import { writeDiary, friendlyError } from '../ai.js';
 
 export function mountNotes(host, { nav }) {
+    nav.setChrome?.('light');
     const body = h('div', { class: 'mp-body' });
     const el = h('div', { class: 'mp-conv' },
         h('div', { class: 'mp-nav' },

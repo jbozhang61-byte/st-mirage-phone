@@ -6,6 +6,7 @@ import { getData } from '../store.js';
 import { characterAvatar } from '../st.js';
 
 export function mountWallet(host, { nav }) {
+    nav.setChrome?.('light');
     const body = h('div', { class: 'mp-body' });
     const el = h('div', { class: 'mp-conv' },
         h('div', { class: 'mp-nav' },

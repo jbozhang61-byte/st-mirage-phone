@@ -12,6 +12,7 @@ import { ttsVoices, ttsVoiceList, ttsSupported, speak } from '../tts.js';
 import { autoWindow } from '../memory.js';
 
 export function mountSettings(host, { nav }) {
+    nav.setChrome?.('light');
     const body = h('div', { class: 'mp-body' });
     const el = h('div', { class: 'mp-conv' },
         h('div', { class: 'mp-nav' },

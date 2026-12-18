@@ -7,6 +7,7 @@ import { ctx } from '../st.js';
 import { generateImage, imageConfig } from '../imagegen.js';
 
 export function mountPhotos(host, { nav }) {
+    nav.setChrome?.('light');
     let tab = getData().photos.length && !scanChatImages().length ? 'saved' : 'story';
     let selecting = false;
     const selected = new Set();
