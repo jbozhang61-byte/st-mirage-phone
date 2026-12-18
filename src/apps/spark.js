@@ -3,7 +3,7 @@
  */
 import { h, icon, avatar, sheet, confirmSheet, toast } from '../render.js';
 import { getData, saveNow, upsertPerson, ensureThread, findPerson, appendMessages, getSelfProfile } from '../store.js';
-import { findMatches, sparkDebug } from '../ai.js';
+import { findMatches } from '../ai.js';
 import { MAX_DATES, STAGES, VIBES } from '../spark.js';
 import { setOneShot, sendAsUserAndGenerate, subscribe, userName } from '../st.js';
 import { difficultyOf, sortByDifficulty, canTake, dualPower, relationOf } from '../difficulty.js';
@@ -17,11 +17,20 @@ const TONE_STYLE = {
     mystery: 'linear-gradient(150deg, #7c6a9e, #241f36)',
 };
 
+const AGE_FILTERS = [
+    { id: 'all', label: '年龄不限', prompt: '' },
+    { id: '18-25', label: '18-25', prompt: '年龄要求：18-25 岁' },
+    { id: '26-30', label: '26-30', prompt: '年龄要求：26-30 岁' },
+    { id: '31-38', label: '31-38', prompt: '年龄要求：31-38 岁' },
+    { id: '39+', label: '39+', prompt: '年龄要求：39 岁以上' },
+];
+
 export function mountSpark(host, { nav }) {
     let tab = 'discover';
     let busy = false;
     let index = 0;
     let vibes = [];
+    let ageFilter = getData().spark?.ageFilter || 'all';
 
     const el = h('div', { class: 'mp-sp' });
     const body = h('div', { class: 'mp-sp__body' });
@@ -66,13 +75,37 @@ export function mountSpark(host, { nav }) {
                 class: 'mp-sp__input', rows: '3', id: 'mp_sp_desc',
                 placeholder: '例如：住在这座城市里，话不多，但会在下雨天给你送伞的人',
                 text: data.spark?.description || '',
+                oninput: event => {
+                    const d = getData();
+                    d.spark = d.spark || { candidates: [], matches: [] };
+                    d.spark.description = event.target.value;
+                },
             }),
             h('div', { class: 'mp-sp__vibes' }, VIBES.map(vibe => h('button', {
                 type: 'button',
                 class: 'mp-sp__vibe' + (vibes.includes(vibe.id) ? ' on' : ''),
                 text: vibe.label,
                 onclick: () => {
+                    const area = document.querySelector('#mp_sp_desc');
+                    const d = getData();
+                    d.spark = d.spark || { candidates: [], matches: [] };
+                    if (area) d.spark.description = area.value;
                     vibes = vibes.includes(vibe.id) ? vibes.filter(id => id !== vibe.id) : [...vibes, vibe.id];
+                    render();
+                },
+            }))),
+            h('div', { class: 'mp-sp__ages' }, AGE_FILTERS.map(option => h('button', {
+                type: 'button',
+                class: 'mp-sp__ageopt' + (ageFilter === option.id ? ' on' : ''),
+                text: option.label,
+                onclick: () => {
+                    const area = document.querySelector('#mp_sp_desc');
+                    const d = getData();
+                    d.spark = d.spark || { candidates: [], matches: [] };
+                    if (area) d.spark.description = area.value;
+                    ageFilter = option.id;
+                    d.spark.ageFilter = ageFilter;
+                    saveNow('data');
                     render();
                 },
             }))),
@@ -81,6 +114,24 @@ export function mountSpark(host, { nav }) {
                 onclick: () => { if (!busy) search(); },
             }, icon(busy ? 'refresh' : 'sparkle'), h('span', { text: busy ? '正在找…' : '开始匹配' })),
         ));
+
+        const history = Array.isArray(data.spark?.history) ? data.spark.history : [];
+        if (history.length) {
+            body.appendChild(h('div', { class: 'mp-sp__history' },
+                h('div', { class: 'mp-sp__history-label', text: '最近搜索' }),
+                h('div', { class: 'mp-sp__history-row' }, ...history.slice(0, 5).map(entry => h('button', {
+                    type: 'button', class: 'mp-sp__history-chip',
+                    text: entry.description ? (entry.description.length > 18 ? entry.description.slice(0, 18) + '…' : entry.description) : (entry.age && entry.age !== 'all' ? '年龄 ' + entry.age : '看看谁在这里'),
+                    onclick: () => {
+                        vibes = [...(entry.vibes || [])];
+                        ageFilter = entry.age || 'all';
+                        const area = document.querySelector('#mp_sp_desc');
+                        if (area) area.value = entry.description || '';
+                        if (!busy) search({ description: entry.description || '', vibes: [...vibes], age: ageFilter });
+                    },
+                }))),
+            ));
+        }
 
         if (!candidates.length) {
             body.appendChild(h('div', { class: 'mp-sp__empty' },
@@ -93,6 +144,10 @@ export function mountSpark(host, { nav }) {
 
         if (index >= candidates.length) index = 0;
         const person = candidates[index];
+        body.appendChild(h('div', { class: 'mp-sp__resultbar' },
+            h('span', { text: '为你找到 ' + candidates.length + ' 个可能的人' }),
+            h('button', { type: 'button', class: 'mp-sp__again', disabled: busy, text: '换一批', onclick: () => { if (!busy) search(); } }),
+        ));
         body.appendChild(candidateCard(person, candidates.length));
 
         body.appendChild(h('div', { class: 'mp-sp__hint', text: '同时最多和 ' + MAX_DATES + ' 个人约会。心动之后，TA 会出现在「消息」里。' }));
@@ -156,21 +211,34 @@ export function mountSpark(host, { nav }) {
         );
     }
 
-    async function search() {
+    async function search(options = {}) {
+        if (busy) return;
         busy = true;
-        const description = document.querySelector('#mp_sp_desc')?.value?.trim() || '';
+        const area = document.querySelector('#mp_sp_desc');
+        const description = String(options.description ?? area?.value ?? '').trim();
+        const useVibes = options.vibes || vibes;
+        const useAge = options.age || ageFilter;
         const data = getData();
         data.spark = data.spark || { candidates: [], matches: [] };
         data.spark.description = description;
+        data.spark.ageFilter = useAge;
         saveNow('data');
         render();
         try {
-            const candidates = await findMatches({ description, vibes });
-            data.spark.candidates = candidates;
+            const agePrompt = AGE_FILTERS.find(option => option.id === useAge)?.prompt || '';
+            const query = [description, agePrompt].filter(Boolean).join('；');
+            const candidates = await findMatches({ description: query, vibes: useVibes });
+            const latest = getData();
+            latest.spark = latest.spark || { candidates: [], matches: [] };
+            latest.spark.candidates = candidates;
             index = 0;
+            if (description || useAge !== 'all') {
+                const history = (latest.spark.history || []).filter(entry => entry.description !== description || entry.age !== useAge);
+                history.unshift({ description, vibes: [...useVibes], age: useAge, at: Date.now() });
+                latest.spark.history = history.slice(0, 6);
+            }
             saveNow('data');
-            const src = sparkDebug.source === 'ai' ? '模型生成' : '兜底名单';
-            toast('找到了 ' + candidates.length + ' 个人（' + src + '）' + (sparkDebug.error ? ' · ' + sparkDebug.error.slice(0, 40) : ''), 4000);
+            toast(candidates.length ? '找到了 ' + candidates.length + ' 个人' : '暂时没找到合适的人，换个说法试试', 3000);
         } catch (error) {
             toast('没匹配上，再试一次', 3000);
         } finally {

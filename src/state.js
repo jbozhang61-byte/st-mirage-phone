@@ -386,20 +386,35 @@ export function normalizeData(raw) {
         })),
     };
     data.spark = {
+        description: String(raw.spark?.description || '').slice(0, 300),
+        ageFilter: ['all', '18-25', '26-30', '31-38', '39+'].includes(raw.spark?.ageFilter) ? raw.spark.ageFilter : 'all',
+        history: (Array.isArray(raw.spark?.history) ? raw.spark.history : []).slice(0, 6).map(entry => ({
+            description: String(entry?.description || '').slice(0, 300),
+            vibes: (Array.isArray(entry?.vibes) ? entry.vibes : []).slice(0, 5).map(String),
+            age: String(entry?.age || 'all'),
+            at: Number(entry?.at) || Date.now(),
+        })),
         candidates: (Array.isArray(raw.spark?.candidates) ? raw.spark.candidates : []).slice(0, 6).map(item => ({
             id: String(item?.id || uid()),
             name: String(item?.name || '某人').slice(0, 24),
             age: String(item?.age || '').slice(0, 8),
             job: String(item?.job || '').slice(0, 40),
-            tags: (Array.isArray(item?.tags) ? item.tags : []).slice(0, 5).map(String),
-            bio: String(item?.bio || '').slice(0, 300),
+            tags: (Array.isArray(item?.tags) ? item.tags : []).slice(0, 10).map(String),
+            bio: String(item?.bio || '').slice(0, 400),
+            appearance: String(item?.appearance || '').slice(0, 200),
+            background: String(item?.background || '').slice(0, 200),
+            boundaries: String(item?.boundaries || '').slice(0, 200),
+            must: (Array.isArray(item?.must) ? item.must : []).slice(0, 5).map(String),
             opening: String(item?.opening || '').slice(0, 200),
             tone: String(item?.tone || 'warm'),
+            difficulty: Number.isFinite(Number(item?.difficulty)) ? Number(item.difficulty) : undefined,
+            known: item?.known ? true : undefined,
         })),
         matches: (Array.isArray(raw.spark?.matches) ? raw.spark.matches : []).slice(0, 6).map(item => ({
             id: String(item?.id || uid()),
             name: String(item?.name || '某人').slice(0, 24),
             stage: String(item?.stage || '刚认识').slice(0, 12),
+            difficulty: Number.isFinite(Number(item?.difficulty)) ? Number(item.difficulty) : undefined,
             dates: (Array.isArray(item?.dates) ? item.dates : []).slice(-6).map(date => ({
                 id: String(date?.id || uid()),
                 title: String(date?.title || '一次见面').slice(0, 60),
