@@ -141,3 +141,4 @@ html body .mp-tg-page .mp-cm__send { background: #007aff !important; color: #fff
 .mp-screen .mp-app[data-app="signal"] { --mp-text: #1a1a1a; --mp-text-2: #55555c; --mp-text-3: #8a8a8e; --mp-line: #e5e5ea; --mp-field: #f2f2f7; color: #1a1a1a; }
 .mp-screen .mp-app[data-app="signal"] .mp-sg__top b { color: #1a1a1a !important; }
 .mp-screen .mp-app[data-app="signal"] .mp-sg__bname { color: #6e6e73 !important; }
+.mp-screen .mp-app[data-app="weibo"] .mp-wb__rank:not(.top) { color: #8a8a90 !important; }
