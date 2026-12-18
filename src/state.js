@@ -497,6 +497,12 @@ export function normalizeData(raw) {
         cap: String(p?.cap || '').slice(0, 200),
         ts: Number(p?.ts) || Date.now(),
     })).filter(p => p.url && !p.url.startsWith('data:'));
+    // 这些是 App 自己的状态：以前 normalizeData 没有接住，一 reload 就清空。
+    // 夜约的聊天/board、吃瓜动态、Instagram story、关注列表、浏览器书签都是这种情况。
+    for (const key of ['dating', 'gossip', 'socialStories', 'follows']) {
+        if (isObject(raw[key])) data[key] = JSON.parse(JSON.stringify(raw[key]));
+    }
+    data.browser.bookmarks = (Array.isArray(raw.browser?.bookmarks) ? raw.browser.bookmarks : []).slice(-50).map(String);
     return data;
 }
 

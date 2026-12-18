@@ -858,14 +858,16 @@ export async function replyInChat({ app = 'Chat', chat = {}, messages = [] } = {
         '不要在回复里解释"这是约炮软件"这种设定，直接用符合场景的语气说话。',
         '回复长度：约 ' + datingTokens() + ' token（大概 ' + Math.round(datingTokens() * 1.6) + ' 个汉字），像真人发消息，别长篇大论。',
     ].join('') : '',
-                app === '夜约' ? '像真人发消息，不要旁白、不要加引号。' : '只回一句话，40 字以内，像真人发消息，不要旁白、不要加引号。',
+                app === '夜约' ? '像真人发消息，不要旁白、不要加引号，不要输出任何 HTML 标签。' : '只回一句话，40 字以内，像真人发消息，不要旁白、不要加引号，不要输出任何 HTML 标签。',
             ].filter(Boolean).join('\n'),
             prompt: '聊天记录：\n' + recent + '\n\n现在你是『' + (chat.name || '对方') + '』，回一条。',
             length: app === '夜约' ? datingTokens() : 160,
         });
         const text = String(raw || '').split('\n').map(line => line.trim()).filter(Boolean).pop() || '';
         const maxChars = app === '夜约' ? Math.round(datingTokens() * 1.8) : 60;
-        if (text) return text.replace(/^["「]|["」]$/g, '').slice(0, maxChars);
+        // 模型偶尔会吐出 </details> 之类的标签，当成回复显示就很蠢；剥掉，空了就走兜底。
+        const cleaned = text.replace(/<\/?[a-zA-Z][^>]*>/g, '').trim();
+        if (cleaned) return cleaned.replace(/^["「]|["」]$/g, '').slice(0, maxChars);
     } catch { /* 用兜底 */ }
     const fallback = ['嗯，在的。', '刚看到，等下回你。', '好，我知道了。', '你说。'];
     return fallback[Math.floor(Math.random() * fallback.length)];

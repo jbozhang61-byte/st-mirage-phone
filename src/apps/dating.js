@@ -299,7 +299,9 @@ export function mountDating(host, { nav }) {
     async function searchPeople() {
       const query = String(input.value || '').trim();
       if (!query) { toast('先写要搜什么样的人'); return; }
-      if (typeof busy !== 'undefined') busy = true;
+      if (busy) { toast('正在找，稍等一下'); return; }
+      busy = true;
+      render();
       toast('正在按「' + query + '」找人…');
       try {
         const found = await generateDatingBoard({
@@ -316,10 +318,17 @@ export function mountDating(host, { nav }) {
         }
         data.board[data.group] = board.slice(0, 40);
         saveNow('data');
+        // 按描述找到的人刚加入 board；此时还留着搜索框的 filter，会把新来的人过滤到 0 个，
+        // 所以先清空筛选，让找到的人真的显示出来。
+        filter = '';
+        input.value = '';
         render();
         toast(added ? '找到 ' + added + ' 个' : '没找到合适的，换个说法');
       } catch (error) {
         toast('找人失败：' + error.message);
+      } finally {
+        busy = false;
+        render();
       }
     }
     body.appendChild(h('div', { class: 'mp-dt__search' }, icon('search'), input));
@@ -372,7 +381,7 @@ export function mountDating(host, { nav }) {
   }
 
   function openDetail(item) {
-    return sheet({
+    const _dlg = sheet({
       title: item.name,
       content: h('div', { class: 'mp-field-list' },
         h('div', { class: 'mp-dt__detail' },
@@ -391,7 +400,9 @@ export function mountDating(host, { nav }) {
           onclick: () => { close(); openWhen(item); } }),
       ),
     });
-    function close() { try { document.querySelector('.mp-sheet-backdrop')?.click(); } catch { /* ignore */ } }
+    try { _dlg.el?.classList.add('mp-dt-sheet'); } catch { /* ignore */ }
+    return _dlg;
+    function close() { try { _dlg.close(); } catch { /* ignore */ } }
   }
 
   function openWhen(item) {
