@@ -245,6 +245,10 @@ export function mountDiscord(host, { nav }) {
                         h('span', {
                             class: 'mp-dc__reply', text: '↩',
                             onclick: event => { event.stopPropagation(); replyTo(message); },
+                        }),
+                        h('span', {
+                            class: 'mp-dc__reply mp-dc__reactbtn', text: '☺',
+                            onclick: event => { event.stopPropagation(); openReaction(data, message); },
                         })),
                     message.type === 'image' && message.url
                         ? h('img', { class: 'mp-dc__photo', src: message.url, alt: '' })
@@ -253,6 +257,14 @@ export function mountDiscord(host, { nav }) {
                         ? h('video', { class: 'mp-dc__video', src: message.url, controls: 'true', playsinline: 'true' })
                         : null,
                     message.text ? h('div', { class: 'mp-dc__text', text: message.text }) : null,
+                    Array.isArray(message.reactions) && message.reactions.length
+                        ? h('div', { class: 'mp-dc__reactions' },
+                            ...message.reactions.map(reaction => h('button', {
+                                type: 'button',
+                                class: 'mp-dc__reaction' + ((reaction.by || []).includes(userName() || '我') ? ' on' : ''),
+                                onclick: event => { event.stopPropagation(); toggleReaction(data, message, reaction.emoji); },
+                            }, h('span', { text: reaction.emoji }), h('span', { text: String((reaction.by || []).length) }))))
+                        : null,
                 ),
             ));
         }
@@ -463,6 +475,29 @@ export function mountDiscord(host, { nav }) {
     function save(data) {
         setFeed('discord', data);
         saveNow('data');
+    }
+
+    function toggleReaction(data, message, emoji) {
+        const me = userName() || '我';
+        message.reactions = Array.isArray(message.reactions) ? message.reactions : [];
+        let entry = message.reactions.find(r => r.emoji === emoji);
+        if (!entry) { entry = { emoji, by: [] }; message.reactions.push(entry); }
+        const i = entry.by.indexOf(me);
+        if (i >= 0) entry.by.splice(i, 1); else entry.by.push(me);
+        if (!entry.by.length) message.reactions = message.reactions.filter(r => r !== entry);
+        save(data);
+        view.render(data);
+    }
+
+    function openReaction(data, message) {
+        const emojis = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+        const box = sheet({
+            title: '添加表情回应',
+            content: h('div', { class: 'mp-emoji-grid' }, ...emojis.map(emoji => h('button', {
+                type: 'button', class: 'mp-emoji-btn', text: emoji,
+                onclick: () => { box.close(); toggleReaction(data, message, emoji); },
+            }))),
+        });
     }
 
     function addServer(data) {

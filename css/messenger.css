@@ -142,3 +142,9 @@ html body .mp-tg-page .mp-cm__send { background: #007aff !important; color: #fff
 .mp-screen .mp-app[data-app="signal"] .mp-sg__top b { color: #1a1a1a !important; }
 .mp-screen .mp-app[data-app="signal"] .mp-sg__bname { color: #6e6e73 !important; }
 .mp-screen .mp-app[data-app="weibo"] .mp-wb__rank:not(.top) { color: #8a8a90 !important; }
+
+/* ============ Discord 表情回应 ============ */
+.mp-screen .mp-dc__reactions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+.mp-screen .mp-dc__reaction { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #dfe2e7; background: #f7f8fa; border-radius: 10px; padding: 2px 8px; font-size: 12px; line-height: 1.5; color: #3c4048; cursor: pointer; }
+.mp-screen .mp-dc__reaction.on { background: #e8edff; border-color: #9fb0ff; color: #2f45d0; }
+.mp-screen .mp-dc__reactbtn { opacity: .75; }

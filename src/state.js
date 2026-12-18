@@ -245,6 +245,11 @@ function slimData(data) {
                 },
             };
         }
+        else if (isObject(feed)) {
+            // Discord {servers} / Telegram {chats} / Gmail {emails} 这类没有 items 的对象 feed。
+            // 以前这里被漏掉，重载后只能从备份恢复，结果这些 App 的数据整个丢失。
+            feeds[appId] = { ...feed };
+        }
     }
     copy.feeds = feeds;
     return copy;

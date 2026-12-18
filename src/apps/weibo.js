@@ -7,6 +7,7 @@ import { openPostPage } from './postpage.js';
 import { loadFeed, refreshFeed, bindAutoMore, num } from './feed-common.js';
 import { generateGossip } from '../ai.js';
 import { getData, saveNow } from '../store.js';
+import { userName } from '../st.js';
 import { openSearchSheet } from './search-sheet.js';
 
 export function mountWeibo(host, { nav }) {
@@ -15,7 +16,6 @@ export function mountWeibo(host, { nav }) {
     let loading = false;
     let tab = 'feed';          // feed | gossip
     let gossipBusy = false;
-    const liked = new Set();
 
     const el = h('div', { class: 'mp-wb' });
     const body = h('div', { class: 'mp-wb__body' });
@@ -23,6 +23,7 @@ export function mountWeibo(host, { nav }) {
         h('div', { class: 'mp-wb__brand' }, h('span', { text: '微博' })),
         h('button', { type: 'button', class: 'mp-wb__search', onclick: () => openSearch() },
             icon('search'), h('span', { text: '大家都在搜' })),
+        h('button', { type: 'button', class: 'mp-wb__refresh', 'aria-label': '发微博', onclick: () => openCompose() }, icon('plus')),
         h('button', { type: 'button', class: 'mp-wb__refresh', 'aria-label': '刷新', onclick: () => refresh() }, icon('refresh')),
     );
     const tabBar = h('div', { class: 'mp-wb__tabs' });
@@ -122,16 +123,25 @@ export function mountWeibo(host, { nav }) {
         }
     }
 
+    function persistWeibo() {
+        try {
+            const d = getData();
+            d.feeds = d.feeds && typeof d.feeds === 'object' ? d.feeds : {};
+            d.feeds.weibo = { items: data, at: Date.now() };
+            saveNow('data');
+        } catch { /* ignore */ }
+    }
+
     function postEl(post) {
-        const isLiked = liked.has(post.id);
-        const likeCount = h('span', { text: num(post.likes + (isLiked ? 1 : 0)) });
+        const isLiked = !!post.liked;
+        const likeCount = h('span', { text: num((post.likes || 0) + (isLiked ? 1 : 0)) });
         const likeBtn = h('button', {
             type: 'button', class: 'mp-wb__act' + (isLiked ? ' liked' : ''),
             onclick: () => {
-                if (liked.has(post.id)) liked.delete(post.id);
-                else liked.add(post.id);
-                likeBtn.classList.toggle('liked');
-                likeCount.textContent = num(post.likes + (liked.has(post.id) ? 1 : 0));
+                post.liked = !post.liked;
+                likeBtn.classList.toggle('liked', post.liked);
+                likeCount.textContent = num((post.likes || 0) + (post.liked ? 1 : 0));
+                persistWeibo();
             },
         }, icon('heart'), likeCount);
 
@@ -170,9 +180,10 @@ export function mountWeibo(host, { nav }) {
                 onclick: () => {
                     post.reposts = (post.reposts || 0) + 1;
                     post.text = String(input.value || '').trim() ? input.value.trim() + ' //@' + post.author + '：' + post.text : post.text;
+                    persistWeibo();
                     s.close();
                     toast('已转发');
-                    render(items);
+                    render(data);
                 },
             }),
         });
@@ -203,6 +214,38 @@ export function mountWeibo(host, { nav }) {
             initial,
             textOf: item => [item.author, item.text, item.topic].join(' '),
             onPick: post => openPostPage({ item: post, app: '微博', title: '@' + post.author, body: post.text + (post.topic ? '\n\n' + post.topic : ''), meta: (post.time || '刚刚') + ' · ' + num(post.comments || 0) + ' 条评论' }),
+        });
+    }
+
+    function openCompose() {
+        const text = h('textarea', { class: 'mp-input', rows: '5', placeholder: '分享新鲜事…' });
+        const topicInput = h('input', { class: 'mp-input', type: 'text', placeholder: '#话题#（可留空）' });
+        const dialog = sheet({
+            title: '发微博',
+            content: h('div', { class: 'mp-field-list' }, text, topicInput),
+            actions: h('button', {
+                class: 'mp-btn primary small', type: 'button', text: '发送',
+                onclick: () => {
+                    const body = text.value.trim();
+                    if (!body) { toast('写点什么再发'); text.focus?.(); return; }
+                    let topic = topicInput.value.trim();
+                    if (topic && !topic.startsWith('#')) topic = '#' + topic + '#';
+                    data = data || { hot: [], posts: [] };
+                    data.posts = data.posts || [];
+                    data.posts.unshift({
+                        id: 'weibo-mine-' + Date.now(),
+                        author: userName() || '我',
+                        time: '刚刚',
+                        text: body,
+                        topic: topic || '',
+                        likes: 0, comments: 0, reposts: 0, liked: false, mine: true,
+                    });
+                    persistWeibo();
+                    dialog.close();
+                    setTab('feed');
+                    toast('已发布');
+                },
+            }),
         });
     }
 
