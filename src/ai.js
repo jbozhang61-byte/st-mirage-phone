@@ -858,6 +858,7 @@ export async function replyInChat({ app = 'Chat', chat = {}, messages = [] } = {
         '不要在回复里解释"这是约炮软件"这种设定，直接用符合场景的语气说话。',
         '回复长度：约 ' + datingTokens() + ' token（大概 ' + Math.round(datingTokens() * 1.6) + ' 个汉字），像真人发消息，别长篇大论。',
     ].join('') : '',
+                app === 'Telegram' && getSettings().ai?.adult !== false ? '这是 Telegram 的私聊/群聊，平台允许成年人之间（18 岁以上、双方自愿）的成人向话题和露骨表达；语境合适时可以更直白地写欲望、身体和性，但别硬扯，保持角色本来的说话方式。' : '',
                 app === '夜约' ? '像真人发消息，不要旁白、不要加引号，不要输出任何 HTML 标签。' : '只回一句话，40 字以内，像真人发消息，不要旁白、不要加引号，不要输出任何 HTML 标签。',
             ].filter(Boolean).join('\n'),
             prompt: '聊天记录：\n' + recent + '\n\n现在你是『' + (chat.name || '对方') + '』，回一条。',
@@ -1154,9 +1155,12 @@ export async function generateSocial(appId) {
     const world = current?.group ? current.name : (current?.name || '');
     const people = getCast().map(person => person.name);
     const story = storyContext(80, 340);
+    const adultNote = appId === 'x' && getSettings().ai?.adult !== false
+        ? '这个平台允许成年人之间的成人向内容：语境合适时可以更露骨地写情欲、身体和性，但只写 18 岁以上的成年人、双方自愿的情节；不要硬加，也不要每条都往性上写，和平时一样自然。'
+        : '';
     const raw = await generateText({
-        system: config.system({ world, people, user, story }),
-        prompt: config.prompt({ count: config.count }),
+        system: config.system({ world, people, user, story }) + (adultNote ? '\n' + adultNote : ''),
+        prompt: config.prompt({ count: config.count }) + (adultNote ? '\n' + adultNote : ''),
         length: 1400,
         json: true,
     });
@@ -1176,7 +1180,10 @@ export async function generateExtra(appId) {
     const people = getCast().map(person => person.name);
     const story = storyContext(80, 340);
     const memory = memoryContext(12);
-    const raw = await generateText({ system: config.system({ world, people, user, story, memory }), prompt: config.prompt(), length: 1300, json: true });
+    const adultNote = appId === 'telegram' && getSettings().ai?.adult !== false
+        ? '这个平台允许成年人之间的成人向内容：语境合适时可以更露骨地写情欲、身体和性，但只写 18 岁以上的成年人、双方自愿的情节；不要硬加，也不要每条都往性上写，和平时一样自然。'
+        : '';
+    const raw = await generateText({ system: config.system({ world, people, user, story, memory }) + (adultNote ? '\n' + adultNote : ''), prompt: config.prompt() + (adultNote ? '\n' + adultNote : ''), length: 1300, json: true });
     const parsed = config.parse(extractJson(raw) || {});
     const has = (parsed.servers?.length || parsed.chats?.length || parsed.tracks?.length || parsed.emails?.length);
     if (!has) throw new Error('这次没生成出内容');
@@ -1237,12 +1244,15 @@ export async function generateComments(item, app = '内容') {
         贴吧: '贴吧：老哥口吻，「楼主」「占楼」「火钳刘明」「滑稽」。',
         Facebook: 'Facebook：熟人社交口吻，比公开平台更客气。',
     }).find(([key]) => String(app).includes(key))?.[1] || '';
+    const adultX = ai.adult !== false && String(app).includes('X')
+        ? ' X 上允许成人向内容：评论区可以出现更大胆、露骨的调侃（仅限 18 岁以上、双方自愿）。'
+        : '';
     const story = storyContext(80, 340).map(line => (line.isUser ? user : line.name) + '：' + line.text).join('\n');
     const memory = memoryContext(12).map(entry => String(entry.text || '').slice(0, 500)).filter(Boolean).join('\n');
     const raw = await generateText({
         system: [
             '你在为一个故事世界里的「' + app + '」生成评论区。',
-            platformHabit ? '这个平台的评论习惯：' + platformHabit : '',
+            platformHabit ? '这个平台的评论习惯：' + platformHabit + adultX : adultX,
             world ? '世界：' + world : '',
             people.length ? '这个世界的人：' + people.join('、') : '',
             memory ? '记忆库 / 摘要（背景）：\n' + memory : '',

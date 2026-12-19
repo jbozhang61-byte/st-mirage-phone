@@ -80,7 +80,9 @@ export function defaultSettings() {
         aiApp: { provider: 'inherit', baseUrl: '', apiKey: '', model: '' },
         aiApps: {},
         ai: {
-            useMain: true, baseUrl: '', apiKey: '', model: '', commentStyle: '真实网友', commentTone: '', commentStrength: 100, length: 320, style: DEFAULT_STYLE },
+            useMain: true, baseUrl: '', apiKey: '', model: '', commentStyle: '真实网友', commentTone: '', commentStrength: 100, length: 320, style: DEFAULT_STYLE,
+            // X / Telegram 允许成人向内容：默认打开，可在设置里关掉
+            adult: true },
         replyInGroup: true,
         showSpoilers: false,
         signature: '把手机放进剧情里',

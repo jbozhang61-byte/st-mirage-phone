@@ -198,6 +198,8 @@ export function mountSettings(host, { nav }) {
                     }),
                     h('div', { class: 'mp-st-hint', text: '留空保存会恢复默认。' }),
                 )),
+            row({ icon: 'eye', label: '成人内容（X / Telegram）', hint: '打开后这两个 App 可以出现更直白的成人向内容；只写 18 岁以上的成年人、双方自愿' },
+                toggle(settings.ai?.adult !== false, value => { patchSettings('ai.adult', value); toast(value ? '已开启成人内容' : '已关闭成人内容'); })),
             row({ icon: 'bell', label: '剧情后主动来信', hint: '每次正文回复后，让角色判断要不要发消息（会多一次请求）' },
                 toggle(settings.proactive.enabled, value => { patchSettings('proactive.enabled', value); render(); })),
             settings.proactive.enabled ? row({ icon: 'clock', label: '最短间隔', hint: '两次主动来信之间至少隔多久' },

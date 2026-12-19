@@ -1,7 +1,7 @@
 /** 根据正文剧情新建群组 / 吧 / 频道，并生成第一批内容。 */
 import { h, sheet, toast } from './render.js';
 import { generateText, importantStoryContext, memoryContext, userName } from './st.js';
-import { getCast } from './store.js';
+import { getCast, getSettings } from './store.js';
 import { extractJson } from './prompts.js';
 
 function storyText() {
@@ -38,6 +38,7 @@ export function groupFallback(kind, name, style) {
 export async function generateGroup({ kind = 'telegram', name, style = '', note = '' } = {}) {
     const cast = getCast().map(person => person.name);
     const story = storyText();
+    const adult = kind === 'telegram' && getSettings().ai?.adult !== false;
     const system = '你在为一段故事世界里的手机社区生成内容。人物、地点、关系必须和剧情一致，用中文。只输出 JSON。';
     const shape = kind === 'tieba'
         ? '{"posts":[{"title":"帖子标题","text":"帖子正文","author":"发帖人","replies":18,"likes":7}]}'
@@ -51,6 +52,7 @@ export async function generateGroup({ kind = 'telegram', name, style = '', note 
         '说话语言风格：' + (style || '自然、像真人'),
         note ? '补充设定：' + note : '',
         kind === 'tieba' ? '生成 4 个帖子，标题和内容都要像这个吧里的人发的。' : '生成 6 条群聊消息，像刚建群时的真人聊天。',
+        adult ? '这是 Telegram，平台允许成年人之间（18 岁以上、双方自愿）的成人向话题和露骨表达；语境合适时可以更直白地写，但别硬扯，也别每条都往性上写。' : '',
         '只输出：' + shape,
     ].filter(Boolean).join('\n');
     try {
@@ -66,6 +68,7 @@ export async function generateGroup({ kind = 'telegram', name, style = '', note 
 export async function generateMore({ kind = 'telegram', name, style = '', count = 4, note = '' } = {}) {
     const cast = getCast().map(person => person.name);
     const story = storyText();
+    const adult = kind === 'telegram' && getSettings().ai?.adult !== false;
     const system = '你在为一段故事世界里的手机社区继续生成内容。人物、地点、关系必须和剧情一致，用中文，只输出 JSON。';
     const shape = kind === 'tieba'
         ? '{"posts":[{"title":"帖子标题","text":"帖子正文","author":"发帖人","replies":18,"likes":7}]}'
@@ -76,6 +79,7 @@ export async function generateMore({ kind = 'telegram', name, style = '', count 
         (kind === 'tieba' ? '贴吧：' : '群聊：') + name,
         '说话语言风格：' + (style || '自然、像真人'),
         note ? '补充：' + note : '',
+        adult ? '这是 Telegram，平台允许成年人之间（18 岁以上、双方自愿）的成人向话题和露骨表达；语境合适时可以更直白地写，但别硬扯，也别每条都往性上写。' : '',
         '再生成 ' + count + ' 条新内容，不要和已有内容重复。',
         '只输出：' + shape,
     ].filter(Boolean).join('\n');
