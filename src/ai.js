@@ -1313,6 +1313,39 @@ export async function writeDiary() {
     return addNote(text);
 }
 
+/** Patreon 创作者的新动态：2 条，公开 / 会员限定 / 赞助人限定。 */
+export async function generatePatreonPosts({ creator = '', role = '', blurb = '', titles = [] } = {}) {
+    const user = userName();
+    const current = currentCharacter();
+    const world = current?.group ? current.name : (current?.name || '');
+    const story = storyContext(50, 260).map(line => (line.isUser ? user : line.name) + '：' + line.text).join('\n');
+    const raw = await generateText({
+        system: [
+            '你在为一个故事世界里的 Patreon 创作者写新动态。',
+            '创作者：' + creator + (role ? '（' + role + '）' : ''),
+            blurb ? '简介：' + blurb : '',
+            world ? '世界：' + world : '',
+            story ? '最近剧情（背景）：\n' + story : '',
+            '写 2 条这个创作者会发在 Patreon 上的新动态。要像真人写的：具体、有细节，第一条是日常或幕后分享，第二条可以是会员限定或赞助人限定的内容。',
+            'tier 只能是 public（公开）、member（会员限定）或 top（赞助人限定）。',
+            '标题简短，不超过 20 字；正文 80-220 字；不要解释，不要复读已有标题。',
+            '只输出 JSON：{"posts":[{"title":"标题","tier":"public","text":"正文"}]}',
+        ].filter(Boolean).join('\n'),
+        prompt: '已有的标题（不要重复）：' + (titles.length ? titles.join('、') : '暂无') + '\n请写 2 条新动态。',
+        length: 800,
+        json: true,
+    });
+    const json = extractJson(raw);
+    const list = Array.isArray(json?.posts) ? json.posts : Array.isArray(json?.items) ? json.items : [];
+    const out = list.map(p => ({
+        title: String(p?.title || '').slice(0, 30),
+        tier: ['public', 'member', 'top'].includes(p?.tier) ? p.tier : 'public',
+        text: String(p?.text || '').slice(0, 600),
+    })).filter(p => p.text).slice(0, 3);
+    if (!out.length) throw new Error('这次没写出来');
+    return out;
+}
+
 export function quoteForBring(thread) {
     const user = userName();
     if (!thread) return '';

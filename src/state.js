@@ -214,12 +214,24 @@ function chatKeyOf() {
 function isEmptyData(data) {
     if (!isObject(data)) return true;
     const count = value => (Array.isArray(value) ? value.length : 0);
-    return count(data.threads) === 0
+    const bare = count(data.threads) === 0
         && count(data.moments) === 0
         && count(data.notes) === 0
         && count(data.world?.cast) === 0
         && count(data.plot?.history) === 0
         && Object.keys(data.feeds || {}).length === 0;
+    if (!bare) return false;
+    // 只有这些 App 里有东西时也算「有数据」——否则只订阅了 Patreon / 只在相遇里搜过的人，
+    // 在临时聊天（SillyTavern System，ST 不会保存 chatMetadata）里会被当成空数据，重载就没了。
+    if (count(data.photos) > 0) return false;
+    if (Object.keys(data.comments || {}).length > 0) return false;
+    if (Object.keys(data.follows || {}).length > 0) return false;
+    if (isObject(data.patreon) || isObject(data.dating) || isObject(data.spark)) return false;
+    if (isObject(data.gossip) || count(data.gossip?.items) > 0) return false;
+    if (count(data.socialStories) > 0) return false;
+    if (count(data.memory?.entries) > 0) return false;
+    if (count(data.browser?.history) > 0 || count(data.browser?.bookmarks) > 0) return false;
+    return true;
 }
 
 /* ---------- 本地备份：页面重载后 metadata 丢了也能救回来 ---------- */
@@ -501,7 +513,7 @@ export function normalizeData(raw) {
     })).filter(p => p.url && !p.url.startsWith('data:'));
     // 这些是 App 自己的状态：以前 normalizeData 没有接住，一 reload 就清空。
     // 夜约的聊天/board、吃瓜动态、Instagram story、关注列表、浏览器书签都是这种情况。
-    for (const key of ['dating', 'gossip', 'socialStories', 'follows']) {
+    for (const key of ['dating', 'gossip', 'socialStories', 'follows', 'patreon']) {
         if (isObject(raw[key])) data[key] = JSON.parse(JSON.stringify(raw[key]));
     }
     data.browser.bookmarks = (Array.isArray(raw.browser?.bookmarks) ? raw.browser.bookmarks : []).slice(-50).map(String);

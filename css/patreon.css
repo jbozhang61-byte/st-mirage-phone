@@ -1,0 +1,126 @@
+/* Patreon — 浅色会员社区风。新加的类都带 .mp-pt 前缀，旧的 index.css 规则用更高优先级压掉。 */
+html .mp-screen:has(.mp-app[data-app="patreon"]) { background: #ffffff; }
+html .mp-screen:has(.mp-app[data-app="patreon"]) > .mp-wallpaper { display: none; }
+html .mp-screen .mp-app[data-app="patreon"] { --mp-text: #171717; --mp-text-2: #4c4c4c; --mp-text-3: #8a8a8f; --mp-line: #e9e9ed; --mp-field: #f4f4f6; --mp-accent: #ff424d; --mp-accent-rgb: 255, 66, 77; color: #171717; }
+html .mp-screen .mp-pt { position: relative; height: 100%; display: flex; flex-direction: column; min-height: 0; background: #ffffff; color: #171717; }
+html .mp-screen .mp-pt__head { display: flex; align-items: baseline; gap: 8px; padding: 12px 18px 6px 46px; flex: 0 0 auto; }
+html .mp-screen .mp-pt__brand { font-size: 23px; font-weight: 800; letter-spacing: -.4px; color: #171717; }
+html .mp-screen .mp-pt__tagline { font-size: 11.5px; color: #8a8a8f; }
+html .mp-screen .mp-pt__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 20px; }
+html .mp-screen .mp-pt__tabbar { flex: 0 0 auto; display: flex; border-top: .5px solid #e7e7e8; background: #ffffff; padding: 6px 0 4px; }
+html .mp-screen .mp-pt__tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; color: #8b8b90; font-size: 11px; cursor: pointer; padding: 2px 0; }
+html .mp-screen .mp-pt__tab .mp-ic { width: 22px; height: 22px; }
+html .mp-screen .mp-pt__tab.on { color: #ff424d; }
+html .mp-screen .mp-pt__hero { display: block !important; padding: 6px 18px 4px; }
+html .mp-screen .mp-pt__herotitle { font-size: 25px; font-weight: 800; letter-spacing: -.5px; color: #171717; }
+html .mp-screen .mp-pt__herosub { font-size: 12.5px; color: #8a8a8f; margin-top: 4px; line-height: 1.5; }
+html .mp-screen .mp-pt__searchbox { display: flex; align-items: center; gap: 8px; margin: 10px 16px 2px; padding: 0 14px; height: 42px; border-radius: 12px; background: #f4f4f6; color: #8a8a8f; }
+html .mp-screen .mp-pt__search { flex: 1; min-width: 0; border: 0; background: transparent; color: #171717; font-size: 15px; outline: none; }
+html .mp-screen .mp-pt__creators { padding-bottom: 4px; }
+html .mp-screen .mp-pt__card { margin: 12px 16px 0; border-radius: 20px; background: #ffffff; border: 1px solid #e8e8ec; overflow: hidden; box-shadow: 0 2px 12px rgba(0, 0, 0, .04); cursor: pointer; }
+html .mp-screen .mp-pt__cover { height: 128px; display: flex; align-items: center; justify-content: center; }
+html .mp-screen .mp-pt__cover--0 { background: linear-gradient(135deg, #ff9a5a, #ff424d); }
+html .mp-screen .mp-pt__cover--1 { background: linear-gradient(135deg, #8e7cff, #5a45d6); }
+html .mp-screen .mp-pt__cover--2 { background: linear-gradient(135deg, #35b6a2, #1c7c73); }
+html .mp-screen .mp-pt__cover--3 { background: linear-gradient(135deg, #64a5ff, #2a5bd7); }
+html .mp-screen .mp-pt__cover--4 { background: linear-gradient(135deg, #f590b0, #d14776); }
+html .mp-screen .mp-pt__cover--5 { background: linear-gradient(135deg, #e2a94c, #bf7a1e); }
+html .mp-screen .mp-pt__coverletter { font-size: 62px; font-weight: 800; color: rgba(255, 255, 255, .85); }
+html .mp-screen .mp-pt__cardbody { padding: 14px 16px 16px; }
+html .mp-screen .mp-pt__cardrow { display: flex; align-items: flex-start; gap: 8px; }
+html .mp-screen .mp-pt__cardname { display: flex; align-items: center; gap: 6px; font-size: 19px; font-weight: 800; color: #171717; }
+html .mp-screen .mp-pt__subpill { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: #fff0f1; color: #ff424d; }
+html .mp-screen .mp-pt__cardrole { font-size: 12.5px; color: #8a8a8f; margin-top: 2px; }
+html .mp-screen .mp-pt__from { margin-left: auto; font-size: 12px; color: #ff424d; font-weight: 700; white-space: nowrap; padding-top: 2px; }
+html .mp-screen .mp-pt__blurb { margin: 8px 0 0; font-size: 13.5px; line-height: 1.55; color: #55555c; }
+html .mp-screen .mp-pt__stats { display: flex; gap: 14px; margin-top: 10px; font-size: 12px; color: #8a8a8f; }
+html .mp-screen .mp-pt__stat { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; color: #8a8a8f; }
+html .mp-screen .mp-pt__stat .mp-ic { width: 14px; height: 14px; }
+html .mp-screen .mp-pt__empty { padding: 46px 24px; text-align: center; }
+html .mp-screen .mp-pt__emptyico { width: 54px; height: 54px; border-radius: 50%; background: #f4f4f6; margin: 0 auto 12px; display: grid; place-items: center; color: #8a8a8f; }
+html .mp-screen .mp-pt__emptytitle { font-size: 17px; font-weight: 700; color: #171717; }
+html .mp-screen .mp-pt__emptytext { font-size: 13px; color: #8a8a8f; line-height: 1.6; margin: 6px 0 14px; }
+html .mp-screen .mp-pt__emptybtn { border: 0; border-radius: 18px; padding: 9px 18px; background: #ff424d; color: #ffffff; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+html .mp-screen .mp-pt__subcard { display: flex; align-items: center; gap: 12px; margin: 10px 16px 0; padding: 12px 14px; border: 1px solid #e8e8ec; border-radius: 16px; background: #ffffff; }
+html .mp-screen .mp-pt__submain { flex: 1; min-width: 0; }
+html .mp-screen .mp-pt__subname { font-size: 16.5px; font-weight: 700; color: #171717; }
+html .mp-screen .mp-pt__submeta { font-size: 12px; color: #8a8a8f; margin-top: 2px; }
+html .mp-screen .mp-pt__mini { flex: 0 0 auto; border: 0; border-radius: 14px; padding: 6px 12px; background: #f4f4f6; color: #ff424d; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+html .mp-screen .mp-pt__saveditem { position: relative; margin: 10px 16px 0; padding: 12px 88px 12px 14px; border: 1px solid #e8e8ec; border-radius: 16px; background: #ffffff; cursor: pointer; }
+html .mp-screen .mp-pt__savedname { font-size: 12px; font-weight: 700; color: #ff424d; }
+html .mp-screen .mp-pt__savedtitle { font-size: 15.5px; font-weight: 700; color: #171717; margin-top: 3px; line-height: 1.4; }
+html .mp-screen .mp-pt__savedmeta { font-size: 12px; color: #8a8a8f; margin-top: 3px; }
+html .mp-screen .mp-pt__saveditem > .mp-pt__mini { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); }
+html .mp-screen .mp-pt__sectionhead { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 8px; font-size: 16.5px; font-weight: 800; color: #171717; }
+html .mp-screen .mp-pt__aibtn { border: 0; border-radius: 16px; padding: 7px 12px; background: #fff0f1; color: #ff424d; font-size: 12px; font-weight: 700; cursor: pointer; }
+html .mp-screen .mp-pt__endnote { text-align: center; font-size: 12px; color: #a3a3a8; padding: 18px 0 6px; }
+
+/* 创作者主页 */
+html .mp-screen .mp-pt-page { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: #ffffff; }
+html .mp-screen .mp-pt-page__bar { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 6px 8px; min-height: 50px; border-bottom: .5px solid #eeeeef; background: #ffffff; }
+html .mp-screen .mp-pt-page__back, html .mp-screen .mp-pt-page__more { width: 34px; height: 34px; border: 0; background: transparent; display: grid; place-items: center; color: #171717; cursor: pointer; }
+html .mp-screen .mp-pt-page__title { flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html .mp-screen .mp-pt-page__spacer { width: 34px; height: 34px; flex: 0 0 auto; }
+html .mp-screen .mp-pt-page__scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 28px; }
+html .mp-screen .mp-pt-page .mp-pt__cover { height: 140px; }
+html .mp-screen .mp-pt__profile { padding: 0 18px 4px; }
+html .mp-screen .mp-pt__pfavatar { display: inline-block; margin-top: -36px; border-radius: 50%; border: 3px solid #ffffff; overflow: hidden; position: relative; background: #ffffff; }
+html .mp-screen .mp-pt__pfname { font-size: 22px; font-weight: 800; margin-top: 6px; color: #171717; }
+html .mp-screen .mp-pt__pfrole { font-size: 12.5px; color: #8a8a8f; margin-top: 2px; }
+html .mp-screen .mp-pt__pfmeta { font-size: 12px; color: #8a8a8f; margin-top: 4px; }
+html .mp-screen .mp-pt__about { font-size: 13.5px; line-height: 1.55; color: #55555c; margin: 8px 0 0; }
+html .mp-screen .mp-pt__mybar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 16px 0; padding: 10px 12px; border-radius: 12px; background: #fff0f1; color: #b2202c; font-size: 13px; }
+html .mp-screen .mp-pt__tiers { display: flex; gap: 10px; padding: 4px 16px 12px; overflow-x: auto; scrollbar-width: none; }
+html .mp-screen .mp-pt__tiers::-webkit-scrollbar { display: none; }
+html .mp-screen .mp-pt__tier { position: relative; flex: 0 0 148px; display: flex; flex-direction: column; align-items: flex-start; border: 1px solid #e6e6ea; border-radius: 18px; padding: 14px 14px 12px; background: #ffffff; }
+html .mp-screen .mp-pt__tier.is-featured { border-color: #ff424d; box-shadow: 0 4px 14px rgba(255, 66, 77, .14); background: linear-gradient(180deg, #fff5f5, #ffffff); }
+html .mp-screen .mp-pt__tier.is-current { border-color: #171717; }
+html .mp-screen .mp-pt__hot { position: absolute; top: -9px; right: 10px; background: #ff424d; color: #ffffff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; }
+html .mp-screen .mp-pt__tiername { font-size: 13px; font-weight: 700; color: #171717; }
+html .mp-screen .mp-pt__tierprice { font-size: 24px; font-weight: 800; color: #171717; margin: 6px 0 4px; }
+html .mp-screen .mp-pt__tierprice small { font-size: 11px; font-weight: 500; color: #8a8a8f; }
+html .mp-screen .mp-pt__perks { width: 100%; }
+html .mp-screen .mp-pt__perk { display: flex; gap: 5px; align-items: flex-start; font-size: 11.5px; line-height: 1.45; color: #5d5d64; margin-top: 4px; }
+html .mp-screen .mp-pt__perk i { flex: none; font-style: normal; font-weight: 800; color: #ff424d; }
+html .mp-screen .mp-pt__join { margin-top: 10px; width: 100%; height: 32px; border: 0; border-radius: 16px; background: #ff424d; color: #ffffff; font-weight: 700; font-size: 12.5px; padding: 0 8px; white-space: nowrap; cursor: pointer; }
+html .mp-screen .mp-pt__join.is-current { background: #f0f0f2; color: #77777d; }
+
+/* 创作者主页上的作品卡 */
+html .mp-screen .mp-pt__post { margin: 0 16px 10px !important; padding: 14px 16px !important; border-radius: 16px !important; border: 1px solid #e9e9ed !important; background: #ffffff !important; cursor: pointer; }
+html .mp-screen .mp-pt__post.is-locked { opacity: 1 !important; border: 1px solid #e9e9ed !important; }
+html .mp-screen .mp-pt__post-top { display: flex; align-items: center; justify-content: space-between; }
+html .mp-screen .mp-pt__post-tag { font-size: 11px !important; color: #ff424d !important; font-weight: 700; }
+html .mp-screen .mp-pt__post-tag.is-free { color: #4b8b5e !important; }
+html .mp-screen .mp-pt__post-time { font-size: 11.5px !important; color: #8a8a8f !important; }
+html .mp-screen .mp-pt__post-title { font-size: 16px !important; font-weight: 750; margin: 7px 0 5px !important; color: #171717; line-height: 1.4 !important; }
+html .mp-screen .mp-pt__post-text { font-size: 13.5px !important; line-height: 1.6 !important; color: #55555c !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+html .mp-screen .mp-pt__lockedbar { margin-top: 8px; display: inline-block; font-size: 12px; font-weight: 600; color: #c23643; background: #fff1f2; border-radius: 8px; padding: 4px 8px; }
+html .mp-screen .mp-pt__post-act { margin-top: 10px !important; font-size: 12px !important; color: #8a8a8f !important; display: flex; gap: 14px; }
+
+/* 帖子详情 */
+html .mp-screen .mp-pt__posttopline { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 0; }
+html .mp-screen .mp-pt__posttitle { padding: 0 18px; font-size: 22px; line-height: 1.35; font-weight: 800; margin: 8px 0 10px; color: #171717; }
+html .mp-screen .mp-pt__authorline { display: flex; align-items: center; gap: 6px; padding: 0 18px; font-size: 12.5px; color: #8a8a8f; }
+html .mp-screen .mp-pt__postbody { padding: 12px 18px 0; font-size: 15px; line-height: 1.8; color: #222222; white-space: pre-wrap; }
+html .mp-screen .mp-pt__actions { display: flex; gap: 8px; padding: 14px 18px 0; }
+html .mp-screen .mp-pt__action { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e6e6ea; background: #ffffff; color: #55555c; border-radius: 18px; padding: 6px 12px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+html .mp-screen .mp-pt__action.on { color: #ff424d; border-color: #ffc9cd; background: #fff5f5; }
+html .mp-screen .mp-pt__comments { padding: 12px 18px 20px; }
+html .mp-screen .mp-pt .mp-cm__composer { background: #ffffff !important; padding: 10px 0 0 !important; }
+html .mp-screen .mp-pt__lockbox { margin: 18px; padding: 26px 18px; border: 1px dashed #e3c2c7; border-radius: 18px; text-align: center; background: #fffaf9; }
+html .mp-screen .mp-pt__lockico { width: 44px; height: 44px; border-radius: 50%; background: #fff0f1; color: #ff424d; display: grid; place-items: center; margin: 0 auto 10px; }
+html .mp-screen .mp-pt__locktitle { font-size: 17px; font-weight: 700; color: #171717; }
+html .mp-screen .mp-pt__locktext { font-size: 13px; color: #8a8a8f; line-height: 1.6; margin: 6px 0 14px; }
+
+/* 订阅弹层 */
+html .mp-root .mp-sheet-panel.mp-pt-sheet { background: #ffffff !important; color: #171717 !important; }
+html .mp-root .mp-pt-sheet .mp-sheet-head { background: #ffffff !important; }
+html .mp-root .mp-pt-sheet .mp-sheet-title { color: #171717 !important; }
+html .mp-root .mp-pt-sheet .mp-sheet-close { background: #f2f2f5 !important; color: #66666c !important; }
+html .mp-root .mp-pt-sheet .mp-btn.primary { background: #ff424d !important; color: #ffffff !important; border-radius: 16px !important; }
+html .mp-root .mp-pt-sheet .mp-btn.small { color: #c23643 !important; background: #fff0f1 !important; border-radius: 16px !important; }
+html .mp-root .mp-pt__sheetbody { padding: 4px 16px 8px; }
+html .mp-root .mp-pt__sheetname { font-size: 15px; font-weight: 700; color: #171717; }
+html .mp-root .mp-pt__sheetprice { font-size: 28px; font-weight: 800; color: #171717; margin: 4px 0 8px; }
+html .mp-root .mp-pt-sheet .mp-st-hint { font-size: 12px; color: #8a8a8f; margin-top: 8px; line-height: 1.5; }
+html .mp-root .mp-cm[data-app="patreon"] { --cm-accent: #ff424d; }
