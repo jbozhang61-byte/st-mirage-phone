@@ -52,7 +52,13 @@ function mount(host, nav, appId) {
         h('button', { type: 'button', class: 'mp-wb__tab on', 'data-tab': 'feed', text: '主页', onclick: () => setTab('feed') }),
         h('button', { type: 'button', class: 'mp-wb__tab', 'data-tab': 'gossip', text: '八卦', onclick: () => setTab('gossip') }),
     );
-    el.append(head, tabBar, body);
+    const find = h('input', { class: 'mp-inbox-find', type: 'search', placeholder: '搜索作者、标题或正文', oninput: () => render(items) });
+    const labels = { x: '书签', instagram: '已收藏', youtube: '稍后观看', reddit: '已保存', zhihu: '收藏夹', quora: '书签' };
+    for (const [key, text] of [['following', '关注'], ['saved', labels[appId] || '收藏'], ['search', '搜索']]) {
+        tabBar.append(h('button', { type: 'button', class: 'mp-wb__tab', 'data-tab': key, text,
+            onclick: () => { setTab(key); body.scrollTop = 0; if (key === 'search') find.focus(); } }));
+    }
+    el.append(head, tabBar, find, body);
     host.appendChild(el);
     window.addEventListener('mp-image', applyImages);
 
@@ -72,12 +78,25 @@ function mount(host, nav, appId) {
     function render(list) {
         items = Array.isArray(list) ? list : [];
         body.innerHTML = '';
+        find.hidden = socTab !== 'search';
         if (socTab === 'gossip') { renderGossip(); return; }
-        if (appId === 'x') body.appendChild(timeline());
-        else if (appId === 'instagram') body.appendChild(gallery());
-        else if (appId === 'reddit') body.appendChild(threads());
-        else if (appId === 'youtube') body.appendChild(videos());
-        else body.appendChild(qa());
+        const q = find.value.trim().toLowerCase();
+        const visible = items.filter(item => {
+            if (socTab === 'saved') return item.favorited;
+            if (socTab === 'following') return !!getData().follows?.[item.author];
+            if (socTab === 'search') return [item.author, item.title, item.text, item.handle].join(' ').toLowerCase().includes(q);
+            return true;
+        });
+        if (!visible.length && socTab !== 'feed') {
+            const hint = { saved: '还没有收藏，打开帖子即可保存', following: '关注作者后，他们的帖子会出现在这里', search: '没有找到相关帖子' };
+            body.append(h('div', { class: 'mp-list-empty', text: hint[socTab] }));
+            return;
+        }
+        if (appId === 'x') body.appendChild(timeline(visible));
+        else if (appId === 'instagram') body.appendChild(gallery(visible));
+        else if (appId === 'reddit') body.appendChild(threads(visible));
+        else if (appId === 'youtube') body.appendChild(videos(visible));
+        else body.appendChild(qa(visible));
         if (!items.length) body.appendChild(h('div', { class: 'mp-soc__empty', text: '这里还空着，点右上角刷新。' }));
         if (appId === 'instagram' || appId === 'youtube') warmImages(items, item => [item.author, item.title, item.text].filter(Boolean).join('，'), 2);
     }
@@ -132,7 +151,7 @@ function mount(host, nav, appId) {
         }
     }
 
-    function timeline() {
+    function timeline(items) {
         const wrap = h('div', { class: 'mp-soc__list' });
         for (const item of items) {
             wrap.appendChild(h('div', { class: 'mp-soc__post', onclick: () => openDetailPage(item) },
@@ -181,7 +200,7 @@ function mount(host, nav, appId) {
         });
     }
 
-    function gallery() {
+    function gallery(items) {
         // 单列大卡片：比三列图墙省性能，也更像 Instagram 的时间线
         const wrap = h('div', { class: 'mp-soc__igfeed' });
         const cast = getCast();
@@ -193,7 +212,7 @@ function mount(host, nav, appId) {
                 h('span', { class: 'mp-soc__ring' }, avatar({ name: person.name, size: 52 })), h('span', { text: person.name })));
         }
         wrap.appendChild(stories);
-        for (const item of items.slice(0, 4)) {
+        for (const item of items) {
             wrap.appendChild(h('article', { class: 'mp-soc__igcard' },
                 h('div', { class: 'mp-soc__ighead' }, avatar({ name: item.author, size: 26 }), h('b', { text: item.author })),
                 h('div', { class: 'mp-soc__igcover', 'data-imgkey': imgKey(item), 'data-mood': moodOf(item), style: { backgroundImage: imageFor(item) }, onclick: () => openDetailPage(item) }),
@@ -210,7 +229,12 @@ function mount(host, nav, appId) {
                             return heart;
                         })(),
                         h('button', { type: 'button', class: 'mp-soc__igact', onclick: () => openDetailPage(item) }, icon('comment'), h('span', { text: num(item.comments) })),
-                        h('button', { type: 'button', class: 'mp-soc__igact', onclick: () => toast('已收藏') }, icon('star')),
+                        h('button', { type: 'button', class: 'mp-soc__igact', 'aria-label': '收藏帖子', 'aria-pressed': String(!!item.favorited), onclick: event => {
+                            item.favorited = !item.favorited;
+                            event.currentTarget.setAttribute('aria-pressed', String(item.favorited));
+                            persistSocial();
+                            if (socTab === 'saved') render(items);
+                        } }, icon('star')),
                     ),
                     h('div', { class: 'mp-soc__igcap' }, h('b', { text: item.author + ' ' }), item.text),
                 ),
@@ -232,7 +256,7 @@ function mount(host, nav, appId) {
         return s;
     }
 
-    function threads() {
+    function threads(items) {
         const wrap = h('div', { class: 'mp-soc__list' });
         for (const item of items) {
             wrap.appendChild(h('div', { class: 'mp-soc__thread', onclick: () => openDetailPage(item) },
@@ -247,7 +271,7 @@ function mount(host, nav, appId) {
         return wrap;
     }
 
-    function qa() {
+    function qa(items) {
         const wrap = h('div', { class: 'mp-soc__list' });
         for (const item of items) {
             wrap.appendChild(h('div', { class: 'mp-soc__qa', onclick: () => openDetailPage(item) },
@@ -263,7 +287,7 @@ function mount(host, nav, appId) {
         const comments = createComments(item, config.name);
         const chip = document.querySelector('.mp-backchip');
         if (chip) chip.style.display = 'none';
-        const closePage = () => { page.remove(); if (chip) chip.style.display = ''; };
+        const closePage = () => { const top = body.scrollTop; page.remove(); render(items); body.scrollTop = top; if (chip) chip.style.display = ''; };
         const input = h('input', { class: 'mp-cm__input', type: 'text', placeholder: '写评论…' });
         comments.setQuoter?.(quote => { input.value = quote; input.focus?.(); });
         const page = h('div', { class: 'mp-soc-page' },
@@ -307,6 +331,7 @@ function mount(host, nav, appId) {
                         h('button', { type: 'button', class: 'mp-soc__detail-btn', onclick: () => comments.refresh() }, '换评论'),
                         h('button', { type: 'button', class: 'mp-soc__detail-btn' + (item.favorited ? ' is-liked' : ''), text: item.favorited ? '★ 已收藏' : '☆ 收藏', onclick: event => {
                             item.favorited = !item.favorited;
+                            event.currentTarget.classList.toggle('is-liked', item.favorited);
                             event.currentTarget.textContent = item.favorited ? '★ 已收藏' : '☆ 收藏';
                             persistSocial();
                             toast(item.favorited ? '已收藏' : '已取消收藏');
@@ -371,7 +396,7 @@ function mount(host, nav, appId) {
         });
     }
 
-    function videos() {
+    function videos(items) {
         const grid = h('div', { class: 'mp-soc__videos' });
         for (const item of items) {
             grid.appendChild(h('div', { class: 'mp-soc__video', onclick: () => openVideo(item, { app: 'YouTube' }) },
@@ -380,6 +405,10 @@ function mount(host, nav, appId) {
                     h('span', { class: 'mp-soc__vdur', text: item.duration })),
                 h('div', { class: 'mp-soc__vtitle', text: item.title || item.text }),
                 h('div', { class: 'mp-soc__meta', text: item.author + ' · ' + item.views + ' 次观看' }),
+                h('button', { type: 'button', class: 'mp-video-more', text: '评论与收藏', onclick: event => {
+                    event.stopPropagation();
+                    openDetailPage(item);
+                } }),
             ));
         }
         return grid;
@@ -400,7 +429,13 @@ function mount(host, nav, appId) {
             .then(next => {
                 if (cancelled) return;
                 if (replace) {
-                    const fresh = Array.isArray(next) ? next : [];
+                    const fresh = Array.isArray(next) ? [...next] : [];
+                    const ids = new Set(fresh.map(imgKey));
+                    for (const old of items) {
+                        if (!old.favorited) continue;
+                        if (ids.has(imgKey(old))) fresh.find(post => imgKey(post) === imgKey(old)).favorited = true;
+                        else fresh.push(old);
+                    }
                     try { setFeed(appId, fresh); } catch { /* ignore */ }
                     render(fresh);
                     toast('已重新生成 ' + fresh.length + ' 条');
@@ -449,6 +484,6 @@ function mount(host, nav, appId) {
         render(config.fallback(feedContext()));
         generateSocial(appId).then(render).catch(error => toast(friendlyError(error), 3000));
     }
-    bindAutoMore(body, () => refresh('append'));
+    bindAutoMore(body, () => socTab === 'feed' && refresh('append'));
     return { refresh: () => render(items), destroy: () => window.removeEventListener('mp-image', applyImages) };
 }

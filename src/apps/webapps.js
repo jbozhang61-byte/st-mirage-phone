@@ -66,6 +66,20 @@ function mount(host, nav, kind) {
             body.appendChild(h('div', { class: 'mp-webapp__state' }, h('span', { class: 'mp-webapp__dots' }, h('i'), h('i'), h('i')), '正在翻这个世界…'));
             return;
         }
+        if (!query && tab !== 'books') {
+            const recent = getData().webRecents?.[kind] || [];
+            if (recent.length) {
+                const history = h('div', { class: 'mp-recent' }, h('b', { text: '最近搜索' }));
+                for (const term of recent) history.append(h('button', { type: 'button', text: term,
+                    onclick: () => { input.value = term; search(); } }));
+                history.append(h('button', { type: 'button', text: '清空记录', onclick: () => {
+                    getData().webRecents[kind] = [];
+                    saveNow('data');
+                    paint();
+                } }));
+                body.append(history);
+            }
+        }
         if (kind === 'wiki') {
             if (!article) {
                 body.appendChild(h('div', { class: 'mp-webapp__hero' },
@@ -258,6 +272,11 @@ function mount(host, nav, kind) {
     async function search() {
         const value = input.value.trim();
         if (!value || busy) return;
+        const data = getData();
+        data.webRecents ||= {};
+        const past = data.webRecents[kind] || [];
+        data.webRecents[kind] = [value, ...past.filter(term => term !== value)].slice(0, 8);
+        saveNow('data');
         query = value;
         busy = true;
         paint();

@@ -226,6 +226,7 @@ function isEmptyData(data) {
     if (count(data.photos) > 0) return false;
     if (Object.keys(data.comments || {}).length > 0) return false;
     if (Object.keys(data.follows || {}).length > 0) return false;
+    if (['shopping', 'aiApps', 'webRecents', 'books', 'appsData'].some(key => isObject(data[key]) && Object.keys(data[key]).length)) return false;
     if (isObject(data.patreon) || isObject(data.dating) || isObject(data.spark)) return false;
     if (isObject(data.gossip) || count(data.gossip?.items) > 0) return false;
     if (count(data.socialStories) > 0) return false;
@@ -513,7 +514,7 @@ export function normalizeData(raw) {
     })).filter(p => p.url && !p.url.startsWith('data:'));
     // 这些是 App 自己的状态：以前 normalizeData 没有接住，一 reload 就清空。
     // 夜约的聊天/board、吃瓜动态、Instagram story、关注列表、浏览器书签都是这种情况。
-    for (const key of ['dating', 'gossip', 'socialStories', 'follows', 'patreon']) {
+    for (const key of ['dating', 'gossip', 'socialStories', 'follows', 'patreon', 'shopping', 'aiApps', 'webRecents', 'books', 'appsData']) {
         if (isObject(raw[key])) data[key] = JSON.parse(JSON.stringify(raw[key]));
     }
     data.browser.bookmarks = (Array.isArray(raw.browser?.bookmarks) ? raw.browser.bookmarks : []).slice(-50).map(String);

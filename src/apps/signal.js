@@ -12,12 +12,14 @@ export function mountSignal(host, { nav }) {
     const el = h('div', { class: 'mp-sg' },
         h('div', { class: 'mp-nav' },
             h('button', { class: 'mp-nav__btn', type: 'button', 'aria-label': '返回', onclick: () => nav.home() }, icon('back')),
-            h('div', { class: 'mp-nav__title' }, 'Signal', h('small', { text: '端到端加密' })),
+            h('div', { class: 'mp-nav__title' }, 'Signal', h('small', { text: '模拟会话' })),
             h('button', { class: 'mp-nav__btn', type: 'button', 'aria-label': '新建群组', onclick: () => createGroup() }, icon('plus')),
             h('button', { class: 'mp-nav__btn', type: 'button', 'aria-label': '刷新', onclick: () => render() }, icon('refresh')),
         ),
         body,
     );
+    const find = h('input', { class: 'mp-inbox-find', type: 'search', placeholder: '搜索联系人和消息', oninput: () => render() });
+    el.insertBefore(find, body);
     host.appendChild(el);
     const hadCache = !!getFeed('signal')?.items;
     if (!hadCache) {
@@ -72,8 +74,10 @@ export function mountSignal(host, { nav }) {
     function render() {
         const data = load();
         body.innerHTML = '';
-        body.appendChild(h('div', { class: 'mp-sg__hint' }, icon('lock'), '消息只在本地保存，不经过服务器'));
-        for (const chat of data.chats) {
+        body.appendChild(h('div', { class: 'mp-sg__hint' }, icon('lock'), '模拟会话 · 回复由当前 AI 服务生成'));
+        const q = find.value.trim().toLowerCase();
+        const shown = data.chats.filter(chat => [chat.name, chat.preview, ...(chat.messages || []).map(m => m.text)].join(' ').toLowerCase().includes(q));
+        for (const chat of shown) {
             body.appendChild(h('button', {
                 type: 'button', class: 'mp-sg__row',
                 onclick: () => openChat(chat),
@@ -86,7 +90,7 @@ export function mountSignal(host, { nav }) {
                 chat.unread ? h('span', { class: 'mp-sg__badge', text: String(chat.unread) }) : null,
             ));
         }
-        if (!data.chats.length) body.appendChild(h('div', { class: 'mp-empty__text', text: '还没有对话。先去通讯录找人。' }));
+        if (!shown.length) body.appendChild(h('div', { class: 'mp-empty__text', text: q ? '没有匹配的会话' : '还没有对话。先去通讯录找人。' }));
     }
 
     function openChat(chat) {
@@ -201,7 +205,7 @@ export function mountSignal(host, { nav }) {
                 h('button', { type: 'button', class: 'mp-sg-page__back', onclick: close }, icon('back')),
                 h('div', {
                     onclick: () => { if (chat.group) openSgGroup(); },
-                }, h('div', { class: 'mp-sg-page__title', text: chat.name }), h('div', { class: 'mp-sg-page__sub', text: chat.group ? '端到端加密 · ' + (chat.style || '群组') : '端到端加密' })),
+                }, h('div', { class: 'mp-sg-page__title', text: chat.name }), h('div', { class: 'mp-sg-page__sub', text: chat.group ? '模拟群聊 · ' + (chat.style || '群组') : '模拟会话' })),
                 chat.group ? h('div', { class: 'mp-sg-page__actions' },
                     h('button', { type: 'button', class: 'mp-sg-page__more', text: '重新生成', onclick: () => more('replace') }),
                     h('button', { type: 'button', class: 'mp-sg-page__more', text: '追加', onclick: () => more('append') }),

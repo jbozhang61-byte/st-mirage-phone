@@ -1,0 +1,141 @@
+/* Scoped to the embedded phone. */
+html body .mp-screen .mp-app :is(.mp-filter-out, .mp-inbox-find[hidden], .mp-list-empty[hidden], .mp-dc-find[hidden], .in-chat .mp-dc-none) { display:none!important }
+.mp-screen .mp-inbox-find { display:block; box-sizing:border-box; flex:none; width:calc(100% - 28px)!important; margin:8px 14px; height:40px; border:0!important; border-radius:12px; padding:0 14px; font-size:15px; color:#162231!important; background:#eff2f6!important }
+.mp-screen .mp-inbox-find::placeholder { color:#667381!important }
+.mp-screen .mp-list-empty { font-size:14px; padding:20px; text-align:center; color:#788396 }
+.mp-screen .mp-inbox-top { display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eee }
+html body .mp-screen .mp-inbox-top .mp-tg__add { width:auto!important; margin:0 12px!important; border:0!important }
+.mp-screen .mp-inbox-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.mp-screen .mp-inbox-actions button,.mp-screen .mp-video-more { background:transparent; border:none; color:#0066bb; font-size:13px; padding:7px 6px; cursor:pointer }
+.mp-screen .mp-inbox-actions button.active { background:#d3e3fd; color:#092d65; border-radius:22px }
+.mp-screen .is-gm .mp-inbox-actions { padding:4px 14px 12px }
+.mp-screen .is-gm .mp-inbox-actions button { padding:10px 20px }
+.mp-screen .is-gm .mp-inbox-find { background:#e9effa!important; height:50px; border-radius:28px }
+.mp-screen .mp-mail-star { color:#a36800; font-size:24px; border:0; background:transparent; padding:7px }
+.mp-screen .mp-gm__row { padding:13px 16px!important; align-items:center }
+.mp-screen .mp-gm__main { min-width:0; font-size:15px }
+.mp-screen .mp-gm__main :is(.mp-gm__preview,.mp-gm__subject) { font-size:14px!important }
+.mp-screen .mp-dc-find { position:sticky; top:52px; background:white; z-index:3 }
+.mp-screen .mp-dc-find .mp-list-empty { padding:4px 16px 10px; text-align:left }
+.mp-screen .mp-dc__cat { cursor:pointer }
+html body .mp-screen .mp-extra--dc .mp-dc__main:not(.in-chat) .mp-dc__channel.on { background:#e4e6ff!important; color:#343594!important }
+.mp-screen .mp-dc__main:not(.in-chat) .mp-dc__day { display:none!important }
+html body .mp-screen .mp-extra--dc .mp-dc__rail .mp-dc__railicon.on { background:#5865f2!important; color:white!important; box-shadow:0 0 0 3px #dfe1ff }
+.mp-screen .mp-soc__body { min-height:0 }
+.mp-screen .mp-soc__head .mp-soc__brand { font-size:23px; letter-spacing:-.6px }
+.mp-screen [data-app=instagram] .mp-soc__brand { font:italic bold 26px Georgia,serif!important; color:#161616!important }
+.mp-screen [data-app=instagram] .mp-soc__igact:last-child { margin-left:auto }
+.mp-screen [data-app=instagram] .mp-soc__igact[aria-pressed=true] svg { fill:#181818; color:#181818 }
+.mp-screen [data-app=instagram] .mp-soc__igact .mp-ic { width:23px; height:23px }
+.mp-screen [data-app=instagram] .mp-soc__igcap { font-size:14px; line-height:1.5 }
+.mp-screen [data-app=instagram] .mp-soc__ighead { font-size:15px; padding:12px }
+.mp-screen [data-app=youtube] .mp-soc__videos { grid-template-columns:minmax(0,1fr)!important; gap:20px }
+.mp-screen [data-app=youtube] .mp-soc__vcover { aspect-ratio:16/9; height:auto!important }
+.mp-screen [data-app=youtube] .mp-soc__vtitle { font-size:16px; line-height:1.4 }
+.mp-screen [data-app=reddit] .mp-soc__thread { border-bottom:7px solid #edeff1; padding:16px }
+.mp-screen [data-app=zhihu] .mp-soc__qa { border-bottom:8px solid #f4f5f7; padding:16px }
+.mp-screen [data-app=quora] .mp-soc__qa { font:16px/1.5 Georgia,serif; border-bottom:5px solid #eee }
+.mp-screen .mp-app .mp-soc__head + .mp-wb__tabs { display:flex; justify-content:space-around; gap:0; overflow:auto; flex:none }
+.mp-screen .mp-soc__head + .mp-wb__tabs button { padding:8px 5px; white-space:nowrap; font-size:14px }
+.mp-screen .mp-app :is(.mp-shop,.mp-webapp,.mp-cal,.mp-db,.mp-xy,.mp-tv) {
+ --mp-screen-bg:#fff; --mp-card:#fff; --mp-field:#f1f4f8; --mp-text:#1c2330; --mp-text-2:#384254; --mp-text-3:#677182; --mp-line:#dce1e6; --mp-accent:#1766c7;
+ background:var(--mp-screen-bg); color:var(--mp-text)
+}
+.mp-screen .mp-app .mp-shop { background:#f6f6f6; --mp-accent:#d93805 }
+.mp-screen .mp-app .mp-shop--pdd { --mp-accent:#d51022 }
+.mp-screen .mp-app .mp-shop--jd { --mp-accent:#c50017 }
+.mp-screen .mp-app .mp-shop--amazon { --mp-accent:#15485b; background:#fff }
+.mp-screen .mp-shop__bar { background:var(--mp-accent); color:white }
+.mp-screen .mp-shop--amazon .mp-shop__bar { background:#132d40 }
+.mp-screen .mp-shop--taobao .mp-shop__bar { background:linear-gradient(120deg,#ff7800,#f34a00) }
+.mp-screen .mp-shop__bar :is(button,small) { color:white!important }
+.mp-screen .mp-shop__search { background:white; margin:10px 12px; border:2px solid var(--mp-accent); border-radius:22px; font-size:14px; flex:none }
+.mp-screen .mp-shop__tabs { flex:none }
+.mp-screen .mp-shop__tab { font-size:13px; border:0 }
+.mp-screen .mp-shop__tab.on { color:white }
+.mp-screen .mp-sort { display:flex; justify-content:space-around; background:white; margin-bottom:6px }
+.mp-screen .mp-sort button { background:none; border:none; color:#545860; padding:10px 6px; font-size:13px }
+.mp-screen .mp-sort button[aria-pressed=true] { color:var(--mp-accent); font-weight:bold }
+.mp-screen .mp-shop__title { font-size:14px; line-height:1.5 }
+.mp-screen .mp-shop__price { font-size:18px; color:var(--mp-accent) }
+.mp-screen .mp-shop__sold { font-size:12px }
+.mp-screen .mp-shop--amazon .mp-shop__grid { grid-template-columns:1fr }
+.mp-screen .mp-shop--amazon .mp-shop__cover { float:left; width:40%; margin-right:12px }
+.mp-screen .mp-shop--amazon .mp-shop__card { border:1px solid #ddd; padding:0; border-radius:7px }
+.mp-screen .mp-shop--pdd .mp-shop__card { border-radius:3px }
+.mp-screen .mp-shop--jd .mp-shop__price { font-weight:900 }
+.mp-screen .mp-webapp .mp-nav__title { font-size:24px; color:var(--mp-accent) }
+.mp-screen .mp-webapp__input { min-width:0; font-size:15px; height:44px; border-radius:23px }
+.mp-screen .mp-webapp__go { color:white; height:44px; width:44px; border-radius:50% }
+.mp-screen .mp-webapp__sub { font-size:14px }
+.mp-screen [data-app=yandex] .mp-webapp__input { border:3px solid #ffca28; background:white; border-radius:10px }
+.mp-screen [data-app=yandex] .mp-webapp__go { background:#ffca28; color:#141414; border-radius:10px }
+.mp-screen [data-app=wiki] .mp-webapp { font-family:Georgia,serif; --mp-accent:#202122 }
+.mp-screen [data-app=wiki] .mp-webapp__input { border-radius:3px }
+.mp-screen [data-app=zlib] .mp-webapp { --mp-accent:#007575; --mp-screen-bg:#f3faf9 }
+.mp-screen .mp-recent { display:grid; gap:5px; margin:10px }
+.mp-screen .mp-recent button { text-align:left; background:none; border:0; color:var(--mp-accent); padding:9px; overflow-wrap:anywhere }
+.mp-screen .mp-aiapp { --brand:#4863cd; --canvas:#12151c; background:var(--canvas) }
+.mp-screen [data-app=claude] .mp-aiapp { --brand:#b95332; --canvas:#292420; font-family:Georgia,serif }
+.mp-screen [data-app=chatgpt] .mp-aiapp { --brand:#136f5a; --canvas:#212121 }
+.mp-screen [data-app=gemini] .mp-aiapp { --brand:#475ecd; --canvas:#13151a }
+.mp-screen [data-app=deepseek] .mp-aiapp { --brand:#345bdf; --canvas:#101a30 }
+.mp-screen .mp-aiapp__logo,.mp-screen .mp-aiapp__msg.is-user .mp-aiapp__bubble,.mp-screen .mp-aiapp .mp-cm__send { background:var(--brand); color:#fff }
+.mp-screen [data-app=gemini] .mp-aiapp__logo { background:linear-gradient(125deg,#397be8,#bc4d95) }
+.mp-screen .mp-aiapp__title { font-size:23px; font-weight:550 }
+.mp-screen .mp-aiapp__sub { font-size:14px; color:#b6bbc6 }
+.mp-screen .mp-aiapp__hello .mp-aiapp__chip { font-size:14px; padding:12px; color:#eee; background:#ffffff0c; border:1px solid #ffffff29; border-radius:22px }
+.mp-screen .mp-aiapp__bubble { font-size:15px }
+.mp-screen .mp-cal__month { display:flex; align-items:center; justify-content:space-around; font-size:20px }
+.mp-screen .mp-cal__month button { border:0; color:#ce2439; background:none; padding:10px; font-size:18px }
+.mp-screen .mp-cal__day { font-size:16px }
+.mp-screen .mp-cal__day.on { background:#cf2439; color:#fff }
+.mp-screen .mp-app .mp-db { --mp-accent:#007b40; --mp-screen-bg:#f7faf8 }
+.mp-screen .mp-db .mp-nav__title { color:#007b40; font-size:21px }
+.mp-screen .mp-xy .mp-nav { background:#ffe334 }
+.mp-screen .mp-tv .mp-nav { background:#ffefe3 }
+.mp-screen .mp-app .mp-tv { --mp-accent:#f99842 }
+.mp-screen .mp-app :is(.mp-live__empty,.mp-xy__empty,.mp-db__empty) { font-size:15px; padding:54px 10px; text-align:center }
+
+
+.mp-screen .mp-live__body { align-content:start }
+.mp-screen .mp-app :is(.mp-live__empty,.mp-db__empty,.mp-xy__empty) { display:grid; justify-items:center; gap:14px; border-radius:22px; margin-top:20px }
+.mp-screen .mp-app :is(.mp-live__empty,.mp-db__empty,.mp-xy__empty) strong { color:var(--mp-text); font-size:22px }
+.mp-screen .mp-live__empty { background:linear-gradient(150deg,#462348,#151326); color:#ddd0e8 }
+.mp-screen .mp-xy__empty { background:linear-gradient(#fff3aa,#fffdf4) }
+.mp-screen .mp-db__empty { background:#e5f2e6 }
+.mp-screen .mp-app :is(.mp-live__empty button,.mp-xy__empty button,.mp-db__refresh) { border:none; font-weight:600; border-radius:24px; padding:12px 24px; background:#fc2867; color:white; font-size:15px }
+.mp-screen .mp-app .mp-xy__empty button { background:#ffdc22; color:#171717 }
+.mp-screen .mp-app .mp-db__refresh,.mp-screen .mp-db__tab.on { background:#007644; color:white }
+.mp-screen .mp-db__tab,.mp-screen .mp-tv__tab { font-size:14px; padding:8px 18px }
+.mp-screen [data-app=spotify] .mp-inbox-find { background:#ffffff20!important; color:white!important }
+.mp-screen [data-app=spotify] .mp-inbox-find::placeholder { color:#d3dbd7!important }
+.mp-screen .mp-music-filter { display:flex; gap:8px; padding:10px 12px }
+.mp-screen .mp-music-filter button { color:white; background:#ffffff1c; padding:9px 14px; font-size:13px; border:none; border-radius:24px }
+.mp-screen .mp-music-filter button.on { color:#06160a; background:#1ed760 }
+.mp-screen .mp-track-heart { font-size:22px; padding:7px; background:none; color:#1ed760; border:none }
+.mp-screen [data-app=spotify] .mp-sp__rowtitle { font-size:15px }
+.mp-screen .mp-soc__text { font-size:15px; line-height:1.55 }
+.mp-screen .mp-soc__title { font-size:17px }
+.mp-screen .mp-soc__meta { font-size:12px; color:#717680 }
+.mp-screen [data-app=quora] .mp-soc__qa .mp-soc__title { color:#282829 }
+.mp-screen .mp-wb__post .mp-wb__text { font-size:15px; line-height:1.65 }
+.mp-screen .mp-xhs__card .mp-xhs__cap { font-size:14px; line-height:1.4; font-weight:600 }
+.mp-screen .mp-bl__card .mp-bl__title { font-size:14px; line-height:1.4 }
+.mp-screen .mp-bl__card .mp-bl__meta,.mp-screen .mp-xhs__foot { font-size:12px }
+.mp-screen .mp-fb__post .mp-fb__text { font-size:16px; line-height:1.5 }
+.mp-screen .mp-tb__post .mp-tb__title { font-size:17px; font-weight:650 }
+.mp-screen .mp-tb__post .mp-tb__excerpt { font-size:15px; line-height:1.55 }
+.mp-screen .mp-tt__feed .mp-tt__desc { font-size:15px; text-shadow:0 1px 4px #0009 }
+.mp-screen .mp-stk__asset-value { font-size:30px; font-variant-numeric:tabular-nums }
+.mp-screen .mp-stk__body { font-variant-numeric:tabular-nums }
+.mp-screen .mp-br__addr input,.mp-screen .mp-map__search input,.mp-screen .mp-mem__search input { font-size:15px; min-height:36px }
+.mp-screen .mp-br__result-title { font-size:18px }
+.mp-screen .mp-br__result-snippet,.mp-screen .mp-mem__text,.mp-screen .mp-heart__summary,.mp-screen .mp-worldapp__sub { font-size:14px; line-height:1.65 }
+.mp-screen .mp-plot__tone-name { font-size:16px }
+.mp-screen .mp-plot__tone-desc { font-size:12px; line-height:1.45 }
+.mp-screen .mp-plot__scene { font-size:16px; line-height:1.8 }
+.mp-screen [data-app=spark] .mp-sp__body textarea { font-size:16px!important; line-height:1.55 }
+.mp-screen [data-app=patreon] .mp-pt__postbody { font-size:16px; line-height:1.6 }
+
+.mp-screen .mp-app .mp-db .mp-db__refresh { background:#007644 }

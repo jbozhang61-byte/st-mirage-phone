@@ -77,6 +77,8 @@ export function mountDiscord(host, { nav }) {
     host.appendChild(el);
     let serverIndex = 0;
     let channelIndex = 0;
+    const collapsed = new WeakSet();
+    const queries = new WeakMap();
 
     const view = loader('discord', data => {
         const servers = Array.isArray(data.servers) ? data.servers : [];
@@ -87,7 +89,7 @@ export function mountDiscord(host, { nav }) {
         const channel = (server.channels || [])[channelIndex] || { name: '综合', messages: [] };
         body.innerHTML = '';
 
-        const rail = h('div', { class: 'mp-dc__rail' }, h('div', { class: 'mp-dc__railhome' }, icon('message')));
+        const rail = h('div', { class: 'mp-dc__rail' }, h('div', { class: 'mp-dc__railhome', title: '个人资料', onclick: profileSheet }, icon('message')));
         servers.forEach((item, index) => {
             rail.appendChild(h('div', {
                 class: 'mp-dc__railicon' + (index === serverIndex ? ' on' : ''),
@@ -98,7 +100,7 @@ export function mountDiscord(host, { nav }) {
         rail.appendChild(h('div', { class: 'mp-dc__railadd', text: '+', onclick: () => addServer(data) }));
 
         const main = h('div', { class: 'mp-dc__main' });
-        const channelQuery = String(server._query || '');
+        const channelQuery = queries.get(server) || '';
         main.appendChild(h('div', { class: 'mp-dc__server' },
             h('span', { class: 'mp-dc__hash', text: '#', onclick: () => openDcGroup() }), h('span', { onclick: () => openDcGroup(), text: server.name }),
             h('button', { type: 'button', class: 'mp-dc__addch', text: '+ 频道', onclick: () => addChannel(data, server) }),
@@ -111,7 +113,7 @@ export function mountDiscord(host, { nav }) {
         // 搜索框（只筛频道，不影响聊天内容）
         const searchInput = h('input', {
             class: 'mp-dc__search', type: 'text', placeholder: '搜索频道', value: channelQuery,
-            oninput: event => { server._query = event.target.value; view.render(data); },
+            oninput: event => { queries.set(server, event.target.value); filterChannels(); },
         });
         main.appendChild(searchInput);
 
@@ -124,25 +126,64 @@ export function mountDiscord(host, { nav }) {
             if (/反馈|feedback|issue|建议/.test(text)) return '💬';
             return '#';
         };
-        const query = channelQuery.trim().toLowerCase();
+        const groups = [];
+        function filterChannels() {
+            const q = searchInput.value.trim().toLowerCase();
+            let count = 0;
+            for (const { heading, entries, first } of groups) {
+                let matches = 0;
+                for (const row of entries) {
+                    const match = row.textContent.toLowerCase().includes(q);
+                    if (match) matches++;
+                    row.classList.toggle('mp-filter-out', !match || (!q && collapsed.has(first)));
+                }
+                heading.classList.toggle('mp-filter-out', !matches);
+                heading.lastChild.textContent = !q && collapsed.has(first) ? '›' : '⌄';
+                count += matches;
+            }
+            noChannels.hidden = count > 0;
+        }
+        const noChannels = h('div', { class: 'mp-list-empty mp-dc-none', text: '没有匹配的频道' });
         let lastCategory = null;
         (server.channels || []).forEach((item, index) => {
-            if (query && !String(item.name || '').toLowerCase().includes(query)) return;
+
             const category = item.category || 'CHATS';
             if (category !== lastCategory) {
                 lastCategory = category;
-                main.appendChild(h('div', { class: 'mp-dc__cat' },
+                const heading = h('div', { class: 'mp-dc__cat', onclick: () => {
+                    if (collapsed.has(item)) collapsed.delete(item); else collapsed.add(item);
+                    filterChannels();
+                } },
                     h('span', { text: category.toUpperCase() }),
-                    h('span', { class: 'mp-dc__cat-caret', text: '⌄' })));
+                    h('span', { class: 'mp-dc__cat-caret', text: '⌄' }));
+                groups.push({ heading, entries: [], first: item });
+                main.append(heading);
             }
             main.appendChild(h('div', {
                 class: 'mp-dc__channel' + (index === channelIndex ? ' on' : ''),
-                onclick: () => { channelIndex = index; server._inChat = true; view.render(data); },
+                onclick: () => { channelIndex = index; server._inChat = true; item.unread = 0; save(data); view.render(data); },
             },
                 h('span', { class: 'mp-dc__chan-icon', text: iconFor(item.name) }),
                 h('span', { class: 'mp-dc__chan-name', text: item.name }),
                 item.unread ? h('span', { class: 'mp-dc__unread', text: String(item.unread) }) : null));
+            groups.at(-1).entries.push(main.lastChild);
         });
+        main.append(noChannels);
+        filterChannels();
+        const messageFind = h('input', { class: 'mp-inbox-find', type: 'search', placeholder: '搜索本频道的消息或成员' });
+        const result = h('div', { class: 'mp-list-empty' });
+        const finder = h('div', { class: 'mp-dc-find', hidden: true }, messageFind, result);
+        messageFind.oninput = () => {
+            const q = messageFind.value.trim().toLowerCase();
+            let hits = 0;
+            for (const row of main.querySelectorAll('.mp-dc__msg')) {
+                const show = row.textContent.toLowerCase().includes(q);
+                row.classList.toggle('mp-filter-out', !show);
+                if (show) hits++;
+            }
+            main.querySelectorAll('.mp-dc__day').forEach(day => day.classList.toggle('mp-filter-out', !!q));
+            result.textContent = hits + ' 条消息';
+        };
         // 真实版顶栏：# 频道名 + 返回 + 搜索/成员/更多
         main.appendChild(h('div', { class: 'mp-dc__bar' },
             h('span', {
@@ -154,7 +195,12 @@ export function mountDiscord(host, { nav }) {
             h('span', { class: 'mp-dc__grow' }),
             h('span', {
                 class: 'mp-dc__iconbtn', text: '⌕',
-                onclick: () => { server._query = channelQuery ? '' : '#'; view.render(data); },
+                title: '搜索消息', onclick: () => {
+                    finder.hidden = !finder.hidden;
+                    messageFind.value = '';
+                    messageFind.oninput();
+                    if (!finder.hidden) { finder.scrollIntoView({ block: 'nearest' }); messageFind.focus(); }
+                },
             }),
             h('span', {
                 class: 'mp-dc__iconbtn', text: '☺',
@@ -228,6 +274,7 @@ export function mountDiscord(host, { nav }) {
             if (diff === 1) return '昨天';
             return (date.getMonth() + 1) + '月' + date.getDate() + '日';
         };
+        main.append(finder);
         let lastDay = '';
         for (const message of channel.messages || []) {
             const day = dayLabel(message.ts);
@@ -341,7 +388,7 @@ export function mountDiscord(host, { nav }) {
         const composer = h('div', { class: 'mp-dc__composer' },
             h('span', {
                 class: 'mp-dc__plus', text: '+',
-                onclick: () => { try { dcMediaSheet(data, server, channel); } catch { toast('先输入文字再发媒体'); } },
+                onclick: () => { try { dcMediaSheet('图片'); } catch { toast('先输入文字再发媒体'); } },
             }),
             composerInput,
             h('button', {
@@ -572,7 +619,7 @@ export function mountTelegram(host, { nav }) {
     const { el, body, refresh } = shell('Telegram', 'is-tg', profileSheet);
     host.appendChild(el);
 
-    let tgFilter = 'all';
+    let tgFilter = 'all', tgQuery = '';
     const view = loader('telegram', data => {
         body.innerHTML = '';
         const me = h('div', { class: 'mp-tg__me', onclick: profileSheet },
@@ -580,30 +627,57 @@ export function mountTelegram(host, { nav }) {
             h('div', { class: 'mp-tg__memain' }, h('div', { class: 'mp-tg__mename', text: userName() || '我' }), h('div', { class: 'mp-tg__mephone', text: '我的个人资料' })),
             icon('chevron'),
         );
-        body.appendChild(me);
+
         const add = h('button', { type: 'button', class: 'mp-tg__add', onclick: () => addGroup(data) }, icon('plus'), '新建群组');
-        body.appendChild(add);
+        const top = h('div', { class: 'mp-inbox-top' }, me, add);
+        const search = h('input', { type: 'search', class: 'mp-inbox-find', placeholder: '搜索聊天和消息', value: tgQuery });
+        body.append(top, search);
         const chips = h('div', { class: 'mp-tg__chips' });
-        for (const [id, label] of [['all', '全部'], ['unread', '未读'], ['group', '群组']]) {
+        for (const [id, label] of [['all', '全部'], ['unread', '未读'], ['group', '群组'], ['archive', '已归档']]) {
             chips.appendChild(h('button', {
                 type: 'button', class: 'mp-tg__chip' + (tgFilter === id ? ' on' : ''), text: label,
                 onclick: () => { tgFilter = id; view.render(data); },
             }));
         }
         body.appendChild(chips);
-        for (const chat of (data.chats || []).filter(item => tgFilter === 'all' || (tgFilter === 'unread' ? item.unread : item.group))) {
-            body.appendChild(h('div', { class: 'mp-tg__chat', onclick: () => openChat(chat) },
-                avatar({ name: chat.name, size: 42, link: false }),
-                h('div', { class: 'mp-tg__main' },
-                    h('div', { class: 'mp-tg__line' },
-                        h('b', { text: chat.name }),
-                        chat.group ? h('span', { class: 'mp-tg__members', text: chat.members ? chat.members + ' 人' : '群组' }) : null,
-                        h('span', { class: 'mp-tg__time', text: chat.time })),
-                    h('div', { class: 'mp-tg__preview', text: chat.preview }),
-                ),
-                chat.unread ? h('span', { class: 'mp-tg__badge', text: String(chat.unread) }) : null,
-            ));
+        const rows = h('div', { class: 'mp-inbox-list' });
+        body.append(rows);
+        function drawChats() {
+            rows.replaceChildren();
+            const q = tgQuery.trim().toLowerCase();
+            const chats = (data.chats || []).filter(chat => {
+                if (!!chat.archived !== (tgFilter === 'archive')) return false;
+                return tgFilter === 'unread' ? Number(chat.unread) > 0 : tgFilter !== 'group' || chat.group;
+            }).sort((a,b) => Number(!!b.pinned) - Number(!!a.pinned));
+            for (const chat of chats) {
+                const hit = q && chat.messages?.find(m => String(m.text).toLowerCase().includes(q));
+                if (!hit && ![chat.name, chat.preview].join(' ').toLowerCase().includes(q)) continue;
+                const action = (label, key, value) => h('button', { type: 'button', text: label, onclick: event => {
+                    event.stopPropagation();
+                    chat[key] = value;
+                    save(data);
+                    drawChats();
+                } });
+                rows.appendChild(h('div', { class: 'mp-tg__chat', onclick: () => { chat.unread = 0; save(data); drawChats(); openChat(chat); } },
+                    avatar({ name: chat.name, size: 42, link: false }),
+                    h('div', { class: 'mp-tg__main' },
+                        h('div', { class: 'mp-tg__line' },
+                            h('b', { text: (chat.pinned ? "📌 " : "") + chat.name }),
+                            chat.group ? h('span', { class: 'mp-tg__members', text: chat.members ? chat.members + ' 人' : '群组' }) : null,
+                            h('span', { class: 'mp-tg__time', text: chat.time })),
+                        h('div', { class: 'mp-tg__preview', text: hit?.text || chat.preview }),
+                    h('div', { class: 'mp-inbox-actions' },
+                        action(chat.pinned ? '取消置顶' : '置顶', 'pinned', !chat.pinned),
+                        action(chat.archived ? '移回聊天' : '归档', 'archived', !chat.archived),
+                        action(chat.unread ? '标为已读' : '标为未读', 'unread', chat.unread ? 0 : 1)),
+                    ),
+                    chat.unread ? h('span', { class: 'mp-tg__badge', text: String(chat.unread) }) : null,
+                ));
+            }
+            if (!rows.childElementCount) rows.append(h('div', { class: 'mp-list-empty', text: q ? '没有匹配的聊天' : '这里暂无聊天' }));
         }
+        search.oninput = () => { tgQuery = search.value; drawChats(); };
+        drawChats();
     });
 
     function save(data) { setFeed('telegram', data); saveNow('data'); }
@@ -869,6 +943,7 @@ export function mountSpotify(host, { nav }) {
         return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
     }
 
+    let trackQuery = '', likedOnly = false;
     function paint(data) {
         dataRef = data;
         body.innerHTML = '';
@@ -901,9 +976,22 @@ export function mountSpotify(host, { nav }) {
             oninput: event => player.setVolume(Number(event.target.value) / 100),
         })));
 
-        body.appendChild(h('div', { class: 'mp-sp__label', text: '本周循环' }));
+        const find = h('input', { type: 'search', class: 'mp-inbox-find', placeholder: '查找歌曲或艺人', value: trackQuery });
+        const filter = () => {
+            trackQuery = find.value;
+            const rows = body.querySelectorAll('.mp-sp__row');
+            rows.forEach(row => row.classList.toggle('mp-filter-out', !row.textContent.toLowerCase().includes(trackQuery.trim().toLowerCase())));
+            empty.hidden = !!body.querySelector('.mp-sp__row:not(.mp-filter-out)');
+        };
+        find.oninput = filter;
+        const empty = h('div', { class: 'mp-list-empty', text: '暂无匹配歌曲' });
+        const tabs = h('div', { class: 'mp-music-filter' });
+        for (const flag of [false, true]) tabs.append(h('button', { type: 'button', class: flag === likedOnly ? 'on' : '',
+            text: flag ? '已点赞的歌曲' : '本周循环', onclick: () => { likedOnly = flag; paint(data); } }));
+        body.append(find, tabs);
         refs.rows = new Map();
         for (const track of data.tracks || []) {
+            if (likedOnly && !track.liked) continue;
             const row = h('div', {
                 class: 'mp-sp__row',
                 onclick: () => { player.play(track); paint(data); },
@@ -911,11 +999,14 @@ export function mountSpotify(host, { nav }) {
                 h('span', { class: 'mp-sp__index', text: '♪' }),
                 h('div', { class: 'mp-sp__rowmain' }, h('div', { class: 'mp-sp__rowtitle', text: track.title }), h('div', { class: 'mp-sp__artist', text: track.artist })),
                 h('span', { class: 'mp-sp__time', text: track.time }),
+                h('button', { type: 'button', class: 'mp-track-heart', 'aria-label': '喜欢歌曲', text: track.liked ? '♥' : '♡',
+                    onclick: event => { event.stopPropagation(); track.liked = !track.liked; setFeed('spotify', data); paint(data); } }),
             );
             refs.rows.set(track.title, row);
             body.appendChild(row);
         }
-        if (!data.tracks?.length) body.appendChild(h('div', { class: 'mp-st-hint', text: '还没有歌，刷新试试。' }));
+        body.append(empty);
+        filter();
     }
 
     const view = loader('spotify', data => paint(data));
@@ -998,9 +1089,25 @@ export function mountGmail(host, { nav }) {
         saveNow('data');
     }
 
+    let starred = false, mailQuery = '';
     const view = loader('gmail', data => {
         body.innerHTML = '';
+        const find = h('input', { type: 'search', class: 'mp-inbox-find', placeholder: '搜索邮件', value: mailQuery });
+        const tabs = h('div', { class: 'mp-inbox-actions' });
+        for (const flag of [false, true]) tabs.append(h('button', { type: 'button', text: flag ? '★ 已加星标' : '收件箱',
+            class: flag === starred ? 'active' : '', onclick: () => { starred = flag; view.render(data); } }));
+        body.append(find, tabs);
+        const filter = () => {
+            mailQuery = find.value;
+            for (const row of body.querySelectorAll('.mp-gm__row')) {
+                row.classList.toggle('mp-filter-out', !row.textContent.toLowerCase().includes(mailQuery.trim().toLowerCase()));
+            }
+            empty.hidden = !!body.querySelector('.mp-gm__row:not(.mp-filter-out)');
+        };
+        find.oninput = filter;
+        const empty = h('div', { class: 'mp-list-empty', text: '没有符合条件的邮件' });
         for (const mail of data.emails || []) {
+            if (starred && !mail.starred) continue;
             body.appendChild(h('div', { class: 'mp-gm__row', onclick: () => openMail(mail) },
                 h('div', { class: 'mp-gm__from', text: (mail.from || '?').slice(0, 1) }),
                 h('div', { class: 'mp-gm__main' },
@@ -1008,8 +1115,12 @@ export function mountGmail(host, { nav }) {
                     h('div', { class: 'mp-gm__subject', text: mail.subject }),
                     h('div', { class: 'mp-gm__preview', text: mail.preview }),
                 ),
+                h('button', { type: 'button', class: 'mp-mail-star', text: mail.starred ? '★' : '☆', 'aria-label': '切换星标',
+                    onclick: event => { event.stopPropagation(); mail.starred = !mail.starred; setFeed('gmail', data); view.render(data); } }),
             ));
         }
+        body.append(empty);
+        filter();
     });
     refresh.addEventListener('click', view.refresh);
     return { refresh: view.refresh, repaint: view.repaint };

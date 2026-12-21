@@ -103,10 +103,15 @@ export function mountAssistant(host, { nav }, brand = {}) {
         if (!app.messages.length) {
             body.appendChild(h('div', { class: 'mp-aiapp__hello' },
                 h('div', { class: 'mp-aiapp__logo' }, icon(brand.icon || 'sparkle')),
-                h('div', { class: 'mp-aiapp__title', text: '我知道这部手机和最近的故事' }),
+                h('div', { class: 'mp-aiapp__title', text: ({ deepseek: '你好，我是 DeepSeek', chatgpt: '有什么可以帮忙的？', gemini: '你好，今天想探索什么？', claude: '今天想聊点什么？' })[appId] || '我知道这部手机和最近的故事' }),
                 h('div', { class: 'mp-aiapp__sub', text: '可以问剧情、谁在聊什么、谁对你有好感，或者让我帮你理一理。' }),
                 h('div', { class: 'mp-aiapp__chips' },
-                    ...['总结最近剧情', '手机里大家聊了什么', '谁对我有好感'].map(text => h('button', {
+                    ...({
+                        deepseek: ['找出剧情中的矛盾', '按时间整理线索', '分析人物动机'],
+                        chatgpt: ['总结最近剧情', '帮我拟一条回复', '整理今天的待办'],
+                        gemini: ['大家最近在聊什么', '推荐下一站', '制定出行计划'],
+                        claude: ['梳理人物关系', '分析对话里的潜台词', '写一篇今日手记'],
+                    }[appId] || ['总结最近剧情', '手机里大家聊了什么', '谁对我有好感']).map(text => h('button', {
                         type: 'button', class: 'mp-aiapp__chip', text, onclick: () => send(text),
                     })),
                 ),

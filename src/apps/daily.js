@@ -14,7 +14,9 @@ function store(id, init) {
 
 function save() { saveNow('data'); }
 
-function today() { return new Date().toISOString().slice(0, 10); }
+function today(date = new Date()) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+}
 
 /* --------------------------------- 日历 --------------------------------- */
 
@@ -38,13 +40,21 @@ export function mountCalendar(host, { nav }) {
 
     function render() {
         const list = events();
-        const now = new Date();
+        const now = new Date(selected + 'T12:00:00');
         const year = now.getFullYear();
         const month = now.getMonth();
         const first = new Date(year, month, 1).getDay();
         const days = new Date(year, month + 1, 0).getDate();
         body.innerHTML = '';
-        body.appendChild(h('div', { class: 'mp-cal__month', text: year + ' 年 ' + (month + 1) + ' 月' }));
+        const step = delta => {
+            selected = delta ? today(new Date(year, month + delta, 1)) : today();
+            render();
+        };
+        body.append(h('div', { class: 'mp-cal__month' },
+            h('button', { type: 'button', text: '‹', 'aria-label': '上个月', onclick: () => step(-1) }),
+            year + ' 年 ' + (month + 1) + ' 月',
+            h('button', { type: 'button', text: '今天', onclick: () => step(0) }),
+            h('button', { type: 'button', text: '›', 'aria-label': '下个月', onclick: () => step(1) })));
         const grid = h('div', { class: 'mp-cal__grid' });
         for (const label of ['日', '一', '二', '三', '四', '五', '六']) grid.appendChild(h('span', { class: 'mp-cal__wd', text: label }));
         for (let i = 0; i < first; i++) grid.appendChild(h('span'));
@@ -154,20 +164,24 @@ export function mountLive(host, { nav }) {
                 h('div', { class: 'mp-live__meta' }, avatar({ name: room.streamer, size: 20 }), h('span', { text: room.streamer }), h('span', { class: 'mp-live__cat', text: room.category })),
             ));
         }
-        if (!data.rooms.length) body.appendChild(h('div', { class: 'mp-live__empty', text: '现在没有人在直播。' }));
+        if (!data.rooms.length) body.appendChild(h('div', { class: 'mp-live__empty' }, h('strong', { text: '发现直播间' }), '看看这个世界里谁正在开播',
+            h('button', { type: 'button', text: '查找直播', onclick: refresh })));
     }
 
+    let refreshing = false;
     async function refresh() {
+        if (refreshing) return;
+        refreshing = true;
         toast('正在连上直播…');
         try {
-            const rooms = await generateLiveRooms();
-            if (rooms.length) {
-                const data = rooms();
-                data.rooms = rooms.map((room, index) => ({ ...room, id: 'l' + Date.now().toString(36) + index }));
-                save(); render();
-            }
+            const fresh = await generateLiveRooms();
+            if (!fresh.length) return toast('暂时没有新内容');
+            const data = rooms();
+            data.rooms = fresh.map((room, index) => ({ ...room, id: 'l' + Date.now().toString(36) + index }));
+            save(); render();
             toast('直播已更新');
         } catch (error) { toast(String(error?.message || '刷新失败'), 3000); }
+        finally { refreshing = false; }
     }
 
     function openRoom(room) {
@@ -257,7 +271,7 @@ export function mountDouban(host, { nav }) {
                 ),
             ));
         }
-        if (!list.length) body.appendChild(h('div', { class: 'mp-db__empty', text: '还没有' + kind + '，点右上角刷新。' }));
+        if (!list.length) body.appendChild(h('div', { class: 'mp-db__empty' }, h('strong', { text: ({ 书: '他们最近读什么？', 影: '今晚看部电影', 音: '最近在听' })[kind] }), '看看角色们的评分和短评'));
         body.appendChild(h('button', { type: 'button', class: 'mp-db__refresh', onclick: () => refresh() }, icon('sparkle'), '让角色来评分'));
     }
 
@@ -269,17 +283,21 @@ export function mountDouban(host, { nav }) {
         ) });
     }
 
+    let refreshing = false;
     async function refresh() {
+        if (refreshing) return;
+        refreshing = true;
         toast('正在让角色打分…');
         try {
-            const list = await generateDouban(kind);
-            if (list.length) {
-                const data = dataFor();
-                data[kind] = list.map((item, index) => ({ ...item, id: kind + Date.now().toString(36) + index }));
-                save(); render();
-            }
+            const requested = kind;
+            const list = await generateDouban(requested);
+            if (!list.length) return toast('暂时没有新内容');
+            const data = dataFor();
+            data[requested] = list.map((item, index) => ({ ...item, id: requested + Date.now().toString(36) + index }));
+            save(); render();
             toast('已更新');
         } catch (error) { toast(String(error?.message || '刷新失败'), 3000); }
+        finally { refreshing = false; }
     }
 
     paintTabs(); render();
@@ -316,7 +334,8 @@ export function mountXianyu(host, { nav }) {
             ));
         }
         body.appendChild(grid);
-        if (!items.length) body.appendChild(h('div', { class: 'mp-xy__empty', text: '还没有人出东西。' }));
+        if (!items.length) body.appendChild(h('div', { class: 'mp-xy__empty' }, h('strong', { text: '逛逛附近的闲置' }), '从角色和故事里寻找二手好物',
+            h('button', { type: 'button', text: '搜罗宝贝', onclick: refresh })));
     }
 
     function openItem(item) {
@@ -339,17 +358,20 @@ export function mountXianyu(host, { nav }) {
         });
     }
 
+    let refreshing = false;
     async function refresh() {
+        if (refreshing) return;
+        refreshing = true;
         toast('正在翻闲鱼…');
         try {
             const items = await generateXianyu();
-            if (items.length) {
-                const data = store('xianyu', () => ({ items: [] }));
-                data.items = items.map((item, index) => ({ ...item, id: 'x' + Date.now().toString(36) + index }));
-                save(); render();
-            }
+            if (!items.length) return toast('暂时没有新内容');
+            const data = store('xianyu', () => ({ items: [] }));
+            data.items = items.map((item, index) => ({ ...item, id: 'x' + Date.now().toString(36) + index }));
+            save(); render();
             toast('已更新');
         } catch (error) { toast(String(error?.message || '刷新失败'), 3000); }
+        finally { refreshing = false; }
     }
 
     render();

@@ -80,7 +80,16 @@ function mount(host, nav, brandId) {
     );
     const search = h('input', { class: 'mp-shop__search', type: 'text', placeholder: '搜商品、品牌' });
     search.addEventListener('input', () => { keyword = search.value.trim(); render(); });
-    el.append(navEl, search, tabs, body);
+    const sort = h('div', { class: 'mp-sort' });
+    let order = '综合';
+    for (const label of ['综合', '销量', '价格 ↑', '价格 ↓']) {
+        sort.append(h('button', { type: 'button', text: label, onclick: () => {
+            order = label;
+            render();
+            body.scrollTop = 0;
+        } }));
+    }
+    el.append(navEl, search, tabs, sort, body);
     host.appendChild(el);
 
     function state() {
@@ -122,6 +131,9 @@ function mount(host, nav, brandId) {
             const key = keyword.toLowerCase();
             list = list.filter(item => [item.title, item.desc, item.category].join(' ').toLowerCase().includes(key));
         }
+        for (const button of sort.children) button.setAttribute('aria-pressed', String(button.textContent === order));
+        if (order === '销量') return [...list].sort((a,b) => b.sold - a.sold);
+        if (order !== '综合') return [...list].sort((a,b) => (a.price - b.price) * (order === '价格 ↑' ? 1 : -1));
         return list;
     }
 
