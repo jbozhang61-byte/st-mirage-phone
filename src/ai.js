@@ -1193,6 +1193,7 @@ export async function generateExtra(appId) {
     if (!has) throw new Error('这次没生成出内容');
     if (getData() !== context) throw new Error('聊天已切换，未覆盖当前会话');
     if (context.feeds?.[appId] !== original) return context.feeds?.[appId] || parsed;
+    if (appId === 'telegram' && original?.channels) parsed.channels = original.channels;
     setFeed(appId, parsed);
     return parsed;
 }

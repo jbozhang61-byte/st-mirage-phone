@@ -1,0 +1,73 @@
+/* App viewport */
+html body .mp-screen:has(.mp-app:not(.is-closing)) > :is(.mp-status,.mp-island,.mp-homebar) {display:none!important}
+html body .mp-screen:has(.mp-app:not(.is-closing)) .mp-view {position:absolute!important; inset:0!important}
+html:has(.mp-screen .mp-app:not(.is-closing)) > .mp-fab.is-open {display:none!important}
+html body .mp-screen:not(.is-home)>:is(.mp-tg-page,.mp-sg-page,.mp-vid-page,.mp-gm-page,.mp-live-page,.mp-person,.mp-pt-page) {top:0!important}
+html body .mp-app:has(:is(.mp-voice,.mp-studio)) .mp-backchip {display:none!important}
+.mp-screen :is(.mp-studio,.mp-voice) {position:absolute;inset:0;z-index:160;background:#fff;color:#18181c;display:flex;flex-direction:column;overflow:hidden}
+.mp-screen :is(.mp-studio,.mp-voice,.mp-discuss,.mp-broadcast) button,.mp-screen .mp-join-voice {background:none;color:inherit;border:0;cursor:pointer;font:inherit;padding:9px}
+.mp-screen .mp-discuss {display:flex;justify-content:space-around;flex:none;background:#f3f5fa;color:#4554ac;font-size:13px}
+.mp-screen .mp-join-voice {margin:16px;background:#e3f7ee;color:#166642;border-radius:12px;padding:14px 22px;font-weight:bold}
+.mp-screen .mp-voice {padding:22px 16px;gap:12px;background:linear-gradient(#303357,#11131f);color:#fff}
+.mp-voice strong {font-size:21px}
+.mp-voice small {color:#c8cbee}
+.mp-voice-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:42%;overflow:auto}
+.mp-voice-grid>div {display:grid;place-items:center;gap:6px;padding:10px;background:#ffffff12;border-radius:16px;font-size:13px}
+.mp-voice-grid .talking {box-shadow:inset 0 0 0 2px #48dc94}
+.mp-voice-log {flex:1;overflow:auto;overflow-wrap:anywhere;font-size:15px;line-height:1.55}
+.mp-voice-log b {color:#abbaff}
+.mp-voice-compose,.mp-direct-compose,.mp-studio-bar,.mp-bc-head {display:flex;align-items:center;gap:8px;flex:none}
+.mp-screen .mp-voice-compose button {background:#4951bb;border-radius:24px;padding:12px 20px}
+.mp-screen .mp-voice-compose button.leave {margin-left:auto;background:#c4324a}
+.mp-screen :is(.mp-voice-compose,.mp-direct-compose) input {min-width:0;flex:1;background:#f3f3f6;border:0;border-radius:24px;padding:13px;color:#151515;font-size:16px}
+.mp-screen .mp-inbox-top {flex-wrap:wrap}
+html body .mp-screen .mp-tg__chips {overflow-x:auto!important;flex:none}
+html body .mp-screen .mp-tg__chip {flex:none;padding:7px 12px!important}
+.mp-broadcast {background:#f4f8fd;min-height:60%;padding:12px;font-size:15px;color:#1d2d40}
+.mp-screen .mp-broadcast button {color:#006fc2;font-weight:550}
+.mp-broadcast>b {display:block;padding:14px 6px;color:#64778a}
+.mp-screen .mp-broadcast .mp-bc-row,.mp-screen .mp-studio .mp-direct-row {display:flex;width:100%;text-align:left;align-items:center;gap:12px;padding:13px;background:white;color:#14202e}
+.mp-screen .mp-broadcast .mp-bc-row[hidden]{display:none}
+.mp-bc-row i {border-radius:50%;background:#219bdc;color:white;padding:12px 16px;font-style:normal}
+.mp-bc-row span {color:#0873c3}
+.mp-bc-row div,.mp-direct-row div {flex:1;min-width:0}
+.mp-bc-row small,.mp-direct-row small {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;color:#69747f;margin-top:5px;font-size:14px}
+.mp-bc-head {justify-content:space-between;background:white;border-radius:14px;margin-bottom:10px}
+.mp-broadcast article {background:white;margin:12px 0;padding:16px;line-height:1.6;border-radius:16px;overflow-wrap:anywhere}
+.mp-broadcast article small {display:block;color:#758291}
+.mp-broadcast article p {white-space:pre-wrap}
+.mp-screen .mp-studio-bar {padding:9px 12px;font-size:18px;font-weight:bold;border-bottom:1px solid #9993}
+.mp-screen .mp-studio-bar button:first-child {font-size:32px;line-height:24px}
+.mp-studio-bar strong {flex:1}
+.mp-studio-body {flex:1;min-height:0;overflow:auto}
+.mp-screen .mp-direct-msg {display:block;width:fit-content;max-width:80%;margin:8px 14px;padding:12px 16px;background:#f2f3f5;border-radius:22px;text-align:left;overflow-wrap:anywhere;font-size:15px}
+.mp-screen .mp-direct-msg.mine {margin-left:auto;background:linear-gradient(125deg,#963ef1,#5353f9);color:#fff}
+.mp-direct-photo {height:160px;background-size:cover;background-position:center;border-radius:12px}
+.mp-direct-compose {padding:12px;color:#4253de}
+.mp-screen .mp-ig-nav button {padding:5px 7px}
+.mp-screen .mp-reels {background:black;color:white}
+.mp-reels>.mp-studio-body {scroll-snap-type:y mandatory;scrollbar-width:none}
+.mp-reel {height:100%;scroll-snap-align:start;position:relative;background-size:cover;background-position:center;color:white;isolation:isolate}
+.mp-reel video {width:100%;height:100%;object-fit:contain}
+.mp-reel small {position:absolute;top:15px;left:15px;padding:6px;background:#0006;border-radius:9px}
+.mp-reel aside {position:absolute;right:6px;bottom:85px;display:grid;background:#0005;border-radius:22px}
+.mp-reel-copy {position:absolute;bottom:65px;left:12px;right:90px;text-shadow:0 1px 4px #000;font-size:16px;max-height:30%;overflow:auto}
+.mp-ig-publish video {width:100%;max-height:40vh}
+.mp-sheet[data-owner] .mp-sheet-head>button:last-child:not(.mp-sheet-close) {border:0;border-radius:18px;background:#236bcc;color:white;padding:9px 15px}
+
+.mp-screen .mp-voice .mp-avatar {background:#5963b7;color:white;display:grid;place-items:center;border-radius:50%;overflow:hidden}
+html body .mp-screen .mp-voice .mp-discuss {background:#ffffff12;color:#dde2ff;border-radius:16px}
+.mp-screen .mp-voice .mp-discuss button {font-size:14px}
+.mp-screen .mp-studio .mp-direct-row .mp-avatar {flex:none}
+.mp-screen .mp-reel-copy,.mp-screen .mp-reel aside {color:white}
+.mp-screen .mp-reel aside button {color:white;font-size:15px}
+.mp-screen .mp-studio .mp-studio-body {font-size:15px}
+.mp-screen .mp-studio .mp-studio-bar strong {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.mp-screen .mp-direct-bio {display:grid;justify-items:center;gap:8px;margin:28px auto 24px}
+.mp-screen .mp-direct-bio strong {font-size:20px}
+.mp-screen .mp-direct-bio small {color:#666}
+.mp-screen .mp-direct-photo {min-width:154px;display:grid;place-items:center;background-color:#272540;color:white;text-shadow:0 1px 6px black}
+.mp-screen .mp-studio .mp-direct-msg:not(.mine) {background:#efeff2;color:#222}
+.mp-screen .mp-broadcast>small {color:#506072}
+.mp-screen .mp-voice .mp-voice-log {color:#f4f4ff}

@@ -1,3 +1,5 @@
+import { discussion, voiceRoom } from './discussion.js';
+import { broadcasts } from './broadcasts.js';
 /** Discord / Telegram / Spotify / Gmail：打开先显示兜底内容，再让模型按世界生成。 */
 import { h, icon, avatar, sheet, toast, confirmSheet } from '../render.js';
 import { createMusicPlayer } from '../audio.js';
@@ -148,7 +150,7 @@ export function mountDiscord(host, { nav }) {
     const { el, body, refresh } = shell('Discord', 'is-dark', profileSheet);
     el.classList.add('mp-extra--dc');   // 隐藏自带黑色标题栏，内容顶到屏幕最上
     host.appendChild(el);
-    let serverIndex = 0;
+    let serverIndex = 0, leaveVoice;
     const drafts = new WeakMap();
     let inChat = false;
     let channelIndex = 0;
@@ -178,6 +180,17 @@ export function mountDiscord(host, { nav }) {
         rail.appendChild(h('div', { class: 'mp-dc__railadd', text: '+', onclick: () => addServer(data) }));
 
         const main = h('div', { class: 'mp-dc__main' });
+        function joinVoice(room) {
+            leaveVoice?.();
+            leaveVoice = voiceRoom(el, server, room, (stage, speak) => {
+                const session = discussion(room, server, 'discord', () => stage.isConnected, line => {
+                    if (getFeed('discord')?.servers !== servers) return;
+                    save(data);
+                    if (stage.isConnected) speak(line);
+                });
+                return { controls: session.controls, send: () => { save(data); session.reply(); } };
+            });
+        }
         const channelQuery = queries.get(server) || '';
         const names = [...new Set([...(server.memberList || []), ...(server.channels || []).flatMap(c => (c.messages || []).map(m => m.author))].filter(name => name && name !== server.name))];
         main.appendChild(h('div', { class: 'mp-dc__server' },
@@ -240,7 +253,7 @@ export function mountDiscord(host, { nav }) {
             }
             main.appendChild(h('div', {
                 class: 'mp-dc__channel' + (index === channelIndex ? ' on' : ''),
-                onclick: () => { channelIndex = index; inChat = true; item.unread = 0; save(data); view.render(data); },
+                onclick: () => { if (/语音|voice|通话/i.test(item.name)) return joinVoice(item); channelIndex = index; inChat = true; item.unread = 0; save(data); view.render(data); },
             },
                 h('span', { class: 'mp-dc__chan-icon', text: iconFor(item.name) }),
                 h('div', { class: 'mp-dc-channel-body' },
@@ -251,6 +264,13 @@ export function mountDiscord(host, { nav }) {
             groups.at(-1).entries.push(main.lastChild);
         });
         main.append(noChannels);
+        if (!inChat) {
+            main.append(h('button',{type:'button',class:'mp-join-voice',text:'◖  语音大厅     ·     加入', onclick:()=>{
+                server.voice ||= {name:'语音大厅',messages:[]};
+                save(data);
+                joinVoice(server.voice);
+            }}));
+        }
         filterChannels();
         const messageFind = h('input', { class: 'mp-inbox-find', type: 'search', placeholder: '搜索本频道的消息或成员' });
         const result = h('div', { class: 'mp-list-empty' });
@@ -569,32 +589,17 @@ export function mountDiscord(host, { nav }) {
             return box;
         }
 
-        /** 发一条消息：先插入"正在输入"的占位回复，保证有人接，再换成真话。 */
-        const SMALL_TALK = ['在。', '看到了。', '嗯，继续说。', '刚看到，怎么了？', '这个我不太懂，你讲讲。', '行，听你的。'];
-
-        /** 任何一条自己发的消息（文字/图片/视频）都排队触发一次回复。 */
-        async function queueReply() {
-            const pending = { author: '某人', text: '…', time: '刚刚', pending: true };
-            channel.messages = channel.messages || [];
-            channel.messages.push(pending);
-            save(data);
-            view.render(data);
-            try {
-                const reply = await replyInChat({
-                    app: 'Discord',
-                    chat: { name: server.name + ' / #' + channel.name, style: server.style || '' },
-                    messages: channel.messages.filter(item => !item.pending),
-                });
-                const cast = getCast().map(person => person.name).filter(Boolean);
-                pending.author = cast.length ? cast[Math.floor(Math.random() * cast.length)] : '网友';
-                pending.text = String(reply || '').trim() || SMALL_TALK[Math.floor(Math.random() * SMALL_TALK.length)];
-            } catch {
-                pending.text = SMALL_TALK[Math.floor(Math.random() * SMALL_TALK.length)];
-            }
-            delete pending.pending;
-            save(data);
-            view.render(data);
+        let chat;
+        if (inChat) {
+            channel.messages ||= [];
+            chat = discussion(channel, server, 'discord', () => main.isConnected && inChat, () => {
+                if (getFeed('discord')?.servers !== servers) return;
+                save(data);
+                if (main.isConnected) view.render(data);
+            });
+            main.querySelector('.mp-dc__actions').after(chat.controls);
         }
+        function queueReply() { chat?.reply(); }
 
         async function postMessage(text) {
             channel.messages = channel.messages || [];
@@ -712,7 +717,7 @@ export function mountDiscord(host, { nav }) {
     }
 
     refresh.addEventListener('click', view.refresh);
-    return { refresh: view.refresh, repaint: view.repaint };
+    return { refresh: view.refresh, repaint: view.repaint, destroy: () => leaveVoice?.() };
 }
 
 export function mountTelegram(host, { nav }) {
@@ -720,7 +725,8 @@ export function mountTelegram(host, { nav }) {
     const { el, body, refresh } = shell('Telegram', 'is-tg', profileSheet);
     host.appendChild(el);
 
-    let tgFilter = 'all', tgQuery = '';
+    let tgFilter = 'all', tgQuery = '', activePage;
+    const channelNav = {};
     const drafts = new WeakMap();
     const view = loader('telegram', data => {
         body.innerHTML = '';
@@ -759,13 +765,17 @@ export function mountTelegram(host, { nav }) {
         const search = h('input', { type: 'search', class: 'mp-inbox-find', placeholder: '搜索聊天和消息', value: tgQuery });
         body.append(top, search);
         const chips = h('div', { class: 'mp-tg__chips' });
-        for (const [id, label] of [['all', '全部'], ['unread', '未读'], ['group', '群组'], ['archive', '已归档']]) {
+        for (const [id, label] of [['all', '全部'], ['unread', '未读'], ['group', '群组'], ['channels', '频道'], ['archive', '已归档']]) {
             chips.appendChild(h('button', {
                 type: 'button', class: 'mp-tg__chip' + (tgFilter === id ? ' on' : ''), text: label,
-                onclick: () => { tgFilter = id; view.render(data); },
+                onclick: () => { tgFilter = id; channelNav.id = null; view.render(data); },
             }));
         }
         body.appendChild(chips);
+        if (tgFilter === 'channels') {
+            search.remove();
+            return broadcasts(body, data, save, tgQuery, channelNav);
+        }
         const rows = h('div', { class: 'mp-inbox-list' });
         body.append(rows);
         function drawChats() {
@@ -842,6 +852,7 @@ export function mountTelegram(host, { nav }) {
         };
         const messages = Array.isArray(chat.messages) ? chat.messages :
             (chat.preview ? [{ name: chat.name, text: chat.preview, time: chat.time, mine: false }] : []);
+        chat.messages = messages;
         const list = h('div', { class: 'mp-tg__msgs' });
         const input = h('input', { class: 'mp-cm__input', type: 'text', placeholder: '发消息…', value: drafts.get(chat) || '' });
         const find = h('input', { type: 'search', class: 'mp-inbox-find', hidden: true, placeholder: '在此对话中查找' });
@@ -889,6 +900,11 @@ export function mountTelegram(host, { nav }) {
         find.oninput = draw;
         input.onkeydown = event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); send(); } };
         draw();
+        const group = chat.group && discussion(chat, chat, 'telegram', () => list.isConnected && !list.closest('.is-closing'), line => {
+            if (line) { chat.preview=line.text; chat.time=line.time; }
+            saveChat();
+            if (list.isConnected) draw();
+        });
         const send = async raw => {
             // 可能是按钮事件对象，别把它当文字发出去
             const source = raw && typeof raw === 'object' ? undefined : raw;
@@ -905,19 +921,8 @@ export function mountTelegram(host, { nav }) {
             draw();
             saveChat();
 
-            // 先放占位气泡，保证一定有反应；群聊两个人回，私聊一个人
-            const responders = (() => {
-                if (!chat.group) return [chat.name];
-                const cast = getCast().map(person => person.name).filter(Boolean);
-                const pool = (Array.isArray(chat.memberList) && chat.memberList.length ? chat.memberList : cast)
-                    .filter(name => name && name !== (userName() || '我'));
-                const picked = [];
-                const rest = [...pool];
-                while (picked.length < 2 && rest.length) {
-                    picked.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
-                }
-                return picked.length ? picked : [chat.name];
-            })();
+            if (group) { group.reply(); return; }
+            const responders = [chat.name];
             const TG_TALK = ['在的。', '看到消息了。', '嗯，你说。', '刚在忙，现在回了。', '这个我得想想。', '好，听你的。'];
             const pending = responders.map(name => ({ name, text: '…', mine: false, ts: Date.now() }));
             for (const line of pending) messages.push(line);
@@ -950,17 +955,17 @@ export function mountTelegram(host, { nav }) {
         };
         /** Telegram 群设置：群名 / 公告 / 成员。 */
         function openTgGroup() {
-            const cast = getCast().map(person => person.name).filter(Boolean);
+            const cast = [...new Set([...(chat.memberList || []), ...messages.filter(m=>!m.mine).map(m=>m.name), ...getCast().map(p=>p.name)].filter(n=>n && n!==chat.name))];
             groupSheet({
                 title: '群聊设置 · ' + chat.name,
                 name: chat.name,
                 notice: chat.notice || '',
-                members: chat.memberList?.length ? [...chat.memberList] : cast.slice(0, 6),
+                members: cast,
                 onSave: saved => {
                     chat.name = saved.name || chat.name;
                     chat.notice = saved.notice;
                     chat.memberList = saved.members;
-                    chat.members = saved.members.length;
+                    chat.members = Math.max(chat.members || 0, saved.members.length);
                     saveChat();
                     page.remove();
                     // 重新打开对话，让标题和公告生效
@@ -1026,7 +1031,7 @@ export function mountTelegram(host, { nav }) {
                 toast(String(error?.message || '生成失败'), 3000);
             }
         };
-        const page = h('div', { class: 'mp-tg-page' },
+        const page = activePage = h('div', { class: 'mp-tg-page' },
             h('div', { class: 'mp-tg-page__bar' },
                 h('button', { type: 'button', class: 'mp-tg-page__back', onclick: close }, icon('back')),
                 h('div', {
@@ -1049,7 +1054,7 @@ export function mountTelegram(host, { nav }) {
                     find.hidden = !find.hidden; find.value = ''; draw(); if (!find.hidden) find.focus();
                 } }),
                 h('button', { type: 'button', text: '置顶消息', onclick: () => showPins(messages, list, '.mp-tg__bubble', () => { find.value = ''; draw(); }) })),
-            find,
+            group ? group.controls : null, find,
             chat.notice ? h('div', { class: 'mp-conv__notice', onclick: () => openTgGroup() },
                 h('span', { class: 'mp-conv__notice-text', text: chat.notice })) : null,
             h('div', { class: 'mp-tg-page__scroll' }, list),
@@ -1065,7 +1070,7 @@ export function mountTelegram(host, { nav }) {
     }
 
     refresh.addEventListener('click', view.refresh);
-    return { refresh: view.refresh, repaint: view.repaint };
+    return { refresh: view.refresh, repaint: view.repaint, destroy: () => activePage?.remove() };
 }
 
 export function mountSpotify(host, { nav }) {

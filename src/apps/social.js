@@ -1,3 +1,4 @@
+import { inbox, reels } from './studio.js';
 /** 六个社交 App 的界面：同一套骨架，按 App 换布局。 */
 import { h, icon, avatar, sheet, toast } from '../render.js';
 import { num, moodOf, feedContext, bindAutoMore, showPill } from './feed-common.js';
@@ -5,7 +6,7 @@ import { generateGossip } from '../ai.js';
 import { SOCIAL } from '../social.js';
 import { generateSocial, friendlyError } from '../ai.js';
 import { resolveImage, storeImage } from '../images.js';
-import { ensureThread, getCast, getFeed, setFeed, saveNow, getData } from '../store.js';
+import { getCast, getFeed, setFeed, saveNow, getData } from '../store.js';
 import { openProfile } from './profile.js';
 import { userName, personaAvatarUrl } from '../st.js';
 import { artFor } from '../art.js';
@@ -28,6 +29,7 @@ function mount(host, nav, appId) {
     let items = [];
     const ig = appId === 'instagram';
     const me = userName() || '我';
+    let stopReels;
     let socTab = 'feed';
     let gossipBusy = false;
     let loading = false;
@@ -65,10 +67,12 @@ function mount(host, nav, appId) {
     }
     el.append(head, tabBar, find, body);
     if (ig) {
+        head.querySelector('.mp-soc__tools').prepend(h('button',{type:'button',class:'mp-soc__refresh mp-direct-open','aria-label':'私信',onclick:()=>inbox(el,items)},icon('message')));
         const rail = h('nav', { class: 'mp-ig-nav', 'aria-label': 'Instagram' });
-        for (const [id, label, glyph] of [['feed','首页','home'],['search','探索','search'],['create','发布','plus'],['liked','喜欢','heart'],['profile','我的','user']]) {
+        for (const [id, label, glyph] of [['feed','首页','home'],['search','探索','search'],['create','发布','plus'],['reels','Reels','play'],['liked','喜欢','heart'],['profile','我的','user']]) {
             rail.append(h('button', { type: 'button', class: id === 'feed' ? 'on' : '', 'data-target': id, 'aria-label': label,
                 onclick: () => {
+                    if (id === 'reels') { stopReels?.(); stopReels=reels(el,items,imageFor,persistSocial); return; }
                     if (id === 'create') return publishPhoto();
                     if (id === 'profile') return profile(me);
                     setTab(id);
@@ -229,8 +233,7 @@ function mount(host, nav, appId) {
                 render(items);
             });
             action('发消息', () => {
-                const thread = ensureThread([name], { note: 'Instagram' });
-                if (thread) nav.go('chat', { threadId: thread.id });
+                inbox(el, items, name);
             });
         }
         content.append(posts.length ? photoGrid(posts, () => box.close()) : h('p', { class: 'mp-list-empty', text: '还没有发布照片' }));
@@ -357,6 +360,7 @@ function mount(host, nav, appId) {
                             return heart;
                         })(),
                         h('button', { type: 'button', class: 'mp-soc__igact', onclick: () => openDetailPage(item) }, icon('comment'), h('span', { text: num(item.comments) })),
+                        h('button',{type:'button',class:'mp-soc__igact','aria-label':'分享帖子',onclick:()=>inbox(el,items,null,{...item,cover:imageFor(item)})},icon('send')),
                         h('button', { type: 'button', class: 'mp-soc__igact', 'aria-label': '收藏帖子', 'aria-pressed': String(!!item.favorited), onclick: event => {
                             item.favorited = !item.favorited;
                             event.currentTarget.setAttribute('aria-pressed', String(item.favorited));
@@ -617,5 +621,5 @@ function mount(host, nav, appId) {
         }).catch(error => toast(friendlyError(error), 3000));
     }
     bindAutoMore(body, () => socTab === 'feed' && refresh('append'));
-    return { refresh: () => render(items), destroy: () => window.removeEventListener('mp-image', applyImages) };
+    return { refresh: () => render(items), destroy: () => {stopReels?.();window.removeEventListener('mp-image', applyImages);} };
 }

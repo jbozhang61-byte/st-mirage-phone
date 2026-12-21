@@ -92,7 +92,7 @@ export async function generateMore({ kind = 'telegram', name, style = '', count 
     const base = groupFallback(kind, name, style);
     if (kind === 'tieba') return { posts: (base.posts || []).slice(0, count) };
     const messages = base.messages || base.channels?.[0]?.messages || [];
-    return { messages: messages.slice(0, count) };
+    return { messages: messages.slice(0, count), fallback: true };
 }
 
 export function openGroupCreate({ title = '新建群组', kind = 'telegram', onCreate } = {}) {

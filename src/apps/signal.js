@@ -1,3 +1,4 @@
+import { discussion } from './discussion.js';
 /** Signal：端到端加密的聊天列表 + 整页对话。 */
 import { h, icon, avatar } from '../render.js';
 import { getCast, getFeed, setFeed } from '../store.js';
@@ -129,6 +130,11 @@ export function mountSignal(host, { nav }) {
             const stored = getFeed('signal')?.items;
             if (stored) setFeed('signal', stored.map(item => item.id === chat.id ? chat : item));
         };
+        if (chat.group) chat.messages = messages;
+        const group = chat.group && discussion(chat,chat,'signal',()=>list.isConnected,line=>{
+            if(line){chat.preview=line.text;chat.time=line.time;}
+            saveChat(); if(list.isConnected) draw();
+        });
         const send = async raw => {
             const text = String(raw ?? input.value).trim();
             if (!text) return;
@@ -140,6 +146,7 @@ export function mountSignal(host, { nav }) {
             input.value = '';
             draw();
             saveChat();
+            if (group) { group.reply(); return; }
             // 对方回一句（以前发完永远没人理）
             try {
                 const reply = await replyInChat({ app: 'Signal', chat, messages });
@@ -224,6 +231,7 @@ export function mountSignal(host, { nav }) {
             ),
             h('div', { class: 'mp-cm__composer' }, input, h('button', { type: 'button', class: 'mp-cm__send', onclick: () => send() }, '发送')),
         );
+        if(group)page.querySelector('.mp-sg-page__bar').after(group.controls);
         screen.appendChild(page);
         setTimeout(() => input.focus?.(), 200);
     }
