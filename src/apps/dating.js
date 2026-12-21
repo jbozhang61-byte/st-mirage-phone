@@ -1,3 +1,4 @@
+import { words, searchable } from './people-search.js';
 /**
  * 夜约：附近的人。独立私聊（不跟「消息」混用），资料全局保存，可切人群圈子。
  */
@@ -205,7 +206,7 @@ function seedBoard(groupId, me) {
 
 export function mountDating(host, { nav }) {
   let tab = 'browse';
-  let filter = '';
+  let filter = '', nearest=false, available=false, starred=false;
   let chatWith = '';
   let busy = false;
 
@@ -279,7 +280,7 @@ export function mountDating(host, { nav }) {
       onclick: () => {
         if (powerTier() < group.tier) { toast('攻略力还不够，进不去' + group.name); return; }
         data.group = group.id;
-        data.board[group.id] = seedBoard(group.id, profile());
+        data.board[group.id] ||= seedBoard(group.id, profile());
         saveNow('data');
         render();
       },
@@ -293,10 +294,11 @@ export function mountDating(host, { nav }) {
   }
 
   function renderBrowse(data) {
-    const input = h('input', { class: 'mp-input', type: 'text', placeholder: '搜名字 / 职业 / 想找什么（回车按描述找人）', value: filter,
+    const input = h('input', { class: 'mp-input', type: 'text', placeholder: '姓名、职业、时间或需求', value: filter,
       oninput: event => { filter = event.target.value.trim(); renderList(); },
-      onkeydown: event => { if (event.key === 'Enter') searchPeople(); } });
+      onkeydown: event => { if (event.key === 'Enter'&&!event.isComposing) searchPeople(); } });
     async function searchPeople() {
+      const group=data.group;
       const query = String(input.value || '').trim();
       if (!query) { toast('先写要搜什么样的人'); return; }
       if (busy) { toast('正在找，稍等一下'); return; }
@@ -307,16 +309,18 @@ export function mountDating(host, { nav }) {
         const found = await generateDatingBoard({
           group: groupOf(data.group).name, tier: groupOf(data.group).tier, count: 6, self: profile(), query,
         });
-        const board = data.board[data.group] || [];
-        const names = new Set(board.map(item => item.name));
-        let added = 0;
-        for (const person of found) {
-          if (!person?.name || names.has(person.name)) continue;
-          board.push(person);
-          names.add(person.name);
-          added += 1;
-        }
-        data.board[data.group] = board.slice(0, 40);
+        if(getData().dating!==data || data.group!==group)return;
+        const board=data.board[group]||[];
+        const names=new Set(board.map(item=>item.name));
+        const fresh=found.filter(p=>{
+          if(!p?.name||names.has(p.name))return false;
+          names.add(p.name);return true;
+        });
+        const added=fresh.length;
+        if(!added){toast('没有新的人，已保留筛选条件');return;}
+        data.board[group]=[...fresh,...board].slice(0,40);
+        data.recent=[query,...(data.recent||[]).filter(q=>q!==query)].slice(0,6);
+        nearest=available=starred=false;
         saveNow('data');
         // 按描述找到的人刚加入 board；此时还留着搜索框的 filter，会把新来的人过滤到 0 个，
         // 所以先清空筛选，让找到的人真的显示出来。
@@ -331,7 +335,16 @@ export function mountDating(host, { nav }) {
         render();
       }
     }
-    body.appendChild(h('div', { class: 'mp-dt__search' }, icon('search'), input));
+    const choice=(text,onclick,on=false)=>h('button',{class:'mp-find-choice'+(on?' on':''),type:'button',text,onclick,disabled:busy});
+    body.appendChild(h('div', { class: 'mp-dt__search' }, input,choice(busy?'寻找中':'按描述找',searchPeople,true)));
+    data.saved ||= [];
+    body.append(h('div',{class:'mp-find-bar'},
+        choice('距离优先',()=>{nearest=!nearest;render();},nearest),
+        choice('现在有空',()=>{available=!available;render();},available),
+        choice('收藏 '+data.saved.length,()=>{starred=!starred;render();},starred),
+        choice('清空筛选',()=>{filter='';nearest=available=starred=false;render();})));
+    if(data.recent?.length)body.append(h('div',{class:'mp-find-bar'},...data.recent.map(q=>choice(q,()=>{filter=input.value=q;renderList();}))));
+
     const list = h('div', { class: 'mp-dt__list' });
     body.appendChild(list);
     body.appendChild(h('div', { class: 'mp-dt__publish' },
@@ -348,7 +361,10 @@ export function mountDating(host, { nav }) {
     function renderList() {
       list.innerHTML = '';
       const board = data.board[data.group]?.length ? data.board[data.group] : (data.board[data.group] = seedBoard(data.group, profile()));
-      const shown = filter ? board.filter(item => [item.name, item.role, item.intent].join(' ').includes(filter)) : board;
+      const terms=words(filter);
+      const shown=(starred?data.saved:board).filter(item=>(!available||item.now)&&terms.every(t=>searchable(item).includes(t)));
+      if(nearest)shown.sort((a,b)=>Number(a.distance)-Number(b.distance));
+      list.append(h('div',{class:'mp-find-status',text:'共 '+shown.length+' 人'+(starred?' · 我的收藏':'')}));
       if (!shown.length) {
         list.appendChild(h('div', { class: 'mp-st-hint', text: '附近没有匹配的人。' }));
         if (filter) {
@@ -366,7 +382,12 @@ export function mountDating(host, { nav }) {
               h('span', { class: 'mp-dt__name', text: item.name }),
               item.mine ? h('span', { class: 'mp-dt__mine', text: '我' }) : null,
               item.now ? h('span', { class: 'mp-dt__now', text: '现在就要' }) : null,
-              h('span', { class: 'mp-dt__dist', text: item.distance + ' km' })),
+              h('span', { class: 'mp-dt__dist', text: item.distance + ' km' }),
+              choice(data.saved.some(p=>p.name===item.name)?'★':'☆',event=>{
+                event.stopPropagation();
+                data.saved=data.saved.some(p=>p.name===item.name)?data.saved.filter(p=>p.name!==item.name):[item,...data.saved];
+                saveNow('data');render();
+              })),
             h('div', { class: 'mp-dt__meta', text: [item.age + ' 岁', item.height + 'cm', item.build, item.role].join(' · ') }),
             h('div', { class: 'mp-dt__tags' },
               h('span', { class: 'mp-dt__tag', text: item.intent }),

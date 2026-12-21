@@ -404,6 +404,9 @@ export function normalizeData(raw) {
         description: String(raw.spark?.description || '').slice(0, 300),
         ageFilter: ['all', '18-25', '26-30', '31-38', '39+'].includes(raw.spark?.ageFilter) ? raw.spark.ageFilter : 'all',
         history: (Array.isArray(raw.spark?.history) ? raw.spark.history : []).slice(0, 6).map(entry => ({
+            mode: String(entry?.mode || 'auto'),
+            required: String(entry?.required || '').slice(0,100),
+            excluded: String(entry?.excluded || '').slice(0,100),
             description: String(entry?.description || '').slice(0, 300),
             vibes: (Array.isArray(entry?.vibes) ? entry.vibes : []).slice(0, 5).map(String),
             age: String(entry?.age || 'all'),
@@ -423,6 +426,8 @@ export function normalizeData(raw) {
             opening: String(item?.opening || '').slice(0, 200),
             tone: String(item?.tone || 'warm'),
             difficulty: Number.isFinite(Number(item?.difficulty)) ? Number(item.difficulty) : undefined,
+            source: String(item?.source || ''),
+            reasons: Array.isArray(item?.reasons) ? item.reasons.slice(0,12).map(String) : [],
             known: item?.known ? true : undefined,
         })),
         matches: (Array.isArray(raw.spark?.matches) ? raw.spark.matches : []).slice(0, 6).map(item => ({

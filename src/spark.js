@@ -65,7 +65,7 @@ export function sparkFallback({ description, vibes, offset = 0 }) {
     const picked = [];
     for (let i = 0; i < 3; i++) {
         const source = pool[(i + offset) % pool.length];
-        picked.push({ ...source, bio: description ? source.bio + '（你说想要：' + String(description).slice(0, 20) + '）' : source.bio });
+        picked.push({ ...source, source: '备用资料' });
     }
     return { candidates: picked };
 }

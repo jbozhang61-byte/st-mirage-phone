@@ -1,3 +1,4 @@
+import { searchable, words } from './people-search.js';
 /** 心：主要人物的关系、亲密偏好、穿着与边界。 */
 import { h, icon, avatar, sheet, toast } from '../render.js';
 import { getCast, getFeed, setFeed, getData, saveNow, getSelfProfile, saveSelfProfile } from '../store.js';
@@ -61,6 +62,13 @@ export function mountHeart(host, { nav }) {
     );
     host.appendChild(el);
     let selected = 0;
+    let query='',focusOnly=false,sort='难度',currentName='';
+    const options=()=>{
+        const data=getData();
+        data.appsData ||= {};
+        return data.appsData.relationships ||= {stars:[],notes:[]};
+    };
+    const btn=(text,onclick,on=false)=>h('button',{class:'mp-find-choice'+(on?' on':''),type:'button',text,onclick});
     let busy = false;
     let selfMode = false;
     let pickerDragAt = 0;
@@ -87,8 +95,10 @@ export function mountHeart(host, { nav }) {
         const cast = getCast();
         return cast.map((person, i) => {
             const seed = seedFor(person, i);
+            const match=getData().spark?.matches?.find(m=>m.name===person.name);
+            if(match)seed.stage=match.stage;
             const item = cached?.find(entry => entry.name === person.name);
-            if (!item) return seed;
+            if (!item) return { ...seed, estimated: true };
             return { ...seed, ...item, outfit: normalizeOutfit(item.outfit, seed), custom: Array.isArray(item.custom) ? item.custom : [] };
         });
     }
@@ -96,8 +106,15 @@ export function mountHeart(host, { nav }) {
     function render() {
         // 攻略难度从高到低排，难搞的排前面
         const people = sortByDifficulty(load());
+        const settings=options();
+        const isStar=p=>settings.stars.includes(p.name);
+        if(sort==='好感')people.sort((a,b)=>b.affection-a.affection);
+        if(sort==='姓名')people.sort((a,b)=>a.name.localeCompare(b.name,'zh'));
+        if(currentName)selected=Math.max(0,people.findIndex(p=>p.name===currentName));
         body.innerHTML = '';
         if (!people.length) {
+            renderSelf();
+            body.append(h('div',{class:'mp-find-bar'},btn('去相遇寻找',()=>nav.go('spark'))));
             body.appendChild(h('div', { class: 'mp-empty' },
                 h('div', { class: 'mp-empty__icon' }, icon('heart')),
                 h('div', { class: 'mp-empty__title', text: '还没有可以放进心里的人' }),
@@ -107,16 +124,31 @@ export function mountHeart(host, { nav }) {
             return;
         }
         if (selected >= people.length) selected = 0;
+        const find=h('input',{class:'mp-find-input',type:'search',placeholder:'搜姓名、关系阶段、偏好或备注',value:query,oninput:event=>{
+            if(event.isComposing)return;
+            query=find.value;
+            selfMode=false;
+            render();
+            const next=body.querySelector('.mp-find-input');
+            next.focus({preventScroll:true});next.setSelectionRange(query.length,query.length);
+        }});
+        body.append(find,h('div',{class:'mp-find-bar'},
+            btn('重点关注',()=>{focusOnly=!focusOnly;selfMode=false;render();},focusOnly),
+            ...['难度','好感','姓名'].map(mode=>btn(mode,()=>{sort=mode;render();},sort===mode))));
+        const terms=words(query);
+        const visible=people.filter(p=>(!focusOnly||isStar(p))&&terms.every(t=>searchable({...p,desc:[p.likes,settings.notes.find(n=>n.name===p.name)?.text]}).includes(t)));
+        if(visible.length&&!visible.includes(people[selected]))selected=people.indexOf(visible[0]);
         const picker = h('div', { class: 'mp-heart__picker' });
         picker.appendChild(h('button', {
             type: 'button', class: 'mp-heart__pick' + (selfMode ? ' on' : ''),
             onclick: () => { if (Date.now() - pickerDragAt < 300) return; selfMode = true; render(); },
         }, avatar({ name: userName() || '我', size: 42 }), h('span', { text: '我' })));
         people.forEach((person, index) => {
+            if(!visible.includes(person))return;
             const diff = difficultyOf(person);
             picker.appendChild(h('button', {
                 type: 'button', class: 'mp-heart__pick' + (!selfMode && index === selected ? ' on' : ''),
-                onclick: () => { if (Date.now() - pickerDragAt < 300) return; selected = index; selfMode = false; render(); },
+                onclick: () => { if (Date.now() - pickerDragAt < 300) return; selected = index; currentName=person.name; selfMode = false; render(); },
             }, avatar({ name: person.name, size: 42 }), h('span', { text: person.name }),
                 h('span', { class: 'mp-heart__pickdiff is-' + diff.key, title: '攻略难度 ' + diff.score + ' / 100' + (diff.special ? '（' + diff.special + '）' : ''), text: diff.label })));
         });
@@ -128,7 +160,38 @@ export function mountHeart(host, { nav }) {
             return;
         }
 
-        const person = people[selected];
+        if(!visible.length){
+            body.append(h('p',{class:'mp-find-status',text:'没有符合条件的人'}),btn('显示全部',()=>{query='';focusOnly=false;render();}));
+            return;
+        }
+        const person=people[selected];
+        currentName=person.name;
+        const note=settings.notes.find(n=>n.name===person.name)?.text||'';
+        const matched=getData().spark?.matches?.find(m=>m.name===person.name);
+        if(matched)body.append(h('div',{class:'mp-find-status',text:'相遇 · '+matched.stage+' · 已约会 '+(matched.dates?.length||0)+' 次'}));
+        body.append(h('div',{class:'mp-find-bar'},
+            btn(isStar(person)?'★ 已关注':'☆ 重点关注',()=>{
+                settings.stars=isStar(person)?settings.stars.filter(n=>n!==person.name):[person.name,...settings.stars];
+                saveNow('data');render();
+            },isStar(person)),
+            btn('写备注',()=>{
+                const input=h('textarea',{class:'mp-input',maxlength:500,rows:4,placeholder:'想记住的事'});
+                input.value=note;
+                const dialog=sheet({title:person.name+' · 私人备注',content:input,actions:h('button',{class:'mp-btn primary small',text:'保存',onclick:()=>{
+                    settings.notes=settings.notes.filter(n=>n.name!==person.name);
+                    if(input.value.trim())settings.notes.push({name:person.name,text:input.value.trim()});
+                    saveNow('data');dialog.close();render();
+                }})});
+            }),btn('在相遇中查看',()=>{
+                const data=getData();
+                data.spark.description=person.name;
+                data.spark.ageFilter='all';
+                const prefs=data.appsData.encounter ||= {saved:[]};
+                Object.assign(prefs,{mode:'local',required:'',excluded:''});
+                saveNow('data');nav.go('spark',{person:person.name});
+            })));
+        if(note)body.append(h('div',{class:'mp-person-note',text:note}));
+        requestAnimationFrame(()=>picker.querySelector('.on')?.scrollIntoView({block:'nearest',inline:'center'}));
         const pct = Math.max(0, Math.min(100, Number(person.affection) || 0));
         const diff = difficultyOf(person);
         body.appendChild(h('div', { class: 'mp-heart__card' },
@@ -146,7 +209,7 @@ export function mountHeart(host, { nav }) {
                 ),
             ),
             h('div', { class: 'mp-heart__meter' },
-                h('div', { class: 'mp-heart__meterhead' }, h('span', { text: '好感' }), h('b', { text: pct + '%' })),
+                h('div', { class: 'mp-heart__meterhead' }, h('span', { text: person.estimated ? '好感（初始估计）' : '好感' }), h('b', { text: pct + '%' })),
                 h('div', { class: 'mp-heart__bar' }, h('i', { style: { width: pct + '%' } })),
             ),
         ));
@@ -158,8 +221,8 @@ export function mountHeart(host, { nav }) {
         ));
         body.appendChild(verdictLine(person));
 
-        body.appendChild(section('喜欢怎样靠近', (person.likes || []).map(item => chip(item, 'heart'))));
-        body.appendChild(section('敏感的地方', (person.sensitive || []).map(item => chip(item, 'sparkle'))));
+        body.appendChild(section('喜欢怎样靠近', [...new Set(person.likes || [])].map(item => chip(item, 'heart'))));
+        body.appendChild(section('敏感的地方', [...new Set(person.sensitive || [])].map(item => chip(item, 'sparkle'))));
         const wearRows = OUTFIT_FIELDS
             .filter(([key]) => person.outfit?.[key])
             .map(([key, label]) => h('div', { class: 'mp-heart__wear' },

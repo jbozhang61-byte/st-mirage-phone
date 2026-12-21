@@ -1,0 +1,24 @@
+/* Person discovery, scoped to the phone. */
+.mp-screen .mp-app[data-app=spark] { --find-color:#c22659; --find-soft:#ffe7ee }
+.mp-screen .mp-app[data-app=dating] { --find-color:#7434a8; --find-soft:#f3eaff }
+.mp-screen .mp-app[data-app=heart] { --find-color:#ffd4e0; --find-soft:#632d49 }
+.mp-screen :is(.mp-find-bar,.mp-find-hits,.mp-find-info) {display:flex;gap:7px;align-items:center;overflow-x:auto;scrollbar-width:none;flex:none;margin:10px 0;max-width:100%}
+.mp-screen .mp-find-hits:empty {display:none}
+.mp-screen .mp-find-info {justify-content:space-between;font-size:13px;color:#7c4157;overflow-wrap:anywhere}
+.mp-screen .mp-find-choice {border:0;border-radius:18px;padding:9px 12px;color:#474451;background:#f3f3f6;font-size:13px;font-weight:550;cursor:pointer;flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-screen .mp-find-choice.on,.mp-screen .mp-find-hits .mp-find-choice {background:var(--find-soft);color:var(--find-color)}
+.mp-screen .mp-find-fields {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 5px}
+.mp-screen .mp-find-input {width:100%;min-width:0;box-sizing:border-box;border:1px solid #e7dfe5;border-radius:13px;background:#fff;color:#1d1921;padding:12px 10px;font-size:14px}
+.mp-screen .mp-find-input::placeholder {color:#776f7d}
+.mp-screen .mp-find-note {color:#766874;font-size:12px}
+.mp-screen .mp-find-status {padding:12px 14px;margin:8px 0;line-height:1.55;color:var(--find-color);background:var(--find-soft);border-radius:14px;font-size:14px}
+.mp-screen .mp-find-results button {border-radius:12px;font-size:15px}
+.mp-screen .mp-find-results .on {background:#d83266;color:#fff}
+.mp-screen .mp-dt__search .mp-input {flex:1;min-width:0}
+.mp-screen .mp-dt__line .mp-find-choice {color:#975600;background:#fff5e2;padding:5px 8px;font-size:18px}
+.mp-screen .mp-heart__body .mp-find-input {background:#ffffff12;color:#fff;border-color:#ffffff29;margin-top:10px}
+.mp-screen .mp-heart__body .mp-find-input::placeholder {color:#c3b6c4}
+.mp-screen .mp-heart__body .mp-find-choice:not(.on) {background:#ffffff12;color:#eee}
+.mp-screen .mp-person-note {border-left:3px solid #e37ca2;padding:12px;background:#ffffff0c;color:#efdde7;font-size:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+
+.mp-screen .mp-app[data-app=spark] .mp-sp__history-chip { max-width:100%; overflow-wrap:anywhere; text-align:left; white-space:normal; height:auto; }

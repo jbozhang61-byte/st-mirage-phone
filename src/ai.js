@@ -2,7 +2,7 @@
  * AI 编排：手机里的回复、朋友圈、评论、主动来信、正文注入。
  * 全部走酒馆当前连接，用 generateRaw 在后台生成，不写进正文。
  */
-import { generateText, storyContext, importantStoryContext, memoryContext, userName, findCharacter, worldBookText, setPhonePrompt, currentCharacter, allCharacters } from './st.js';
+import { generateText, storyContext, importantStoryContext, memoryContext, userName, findCharacter, worldBookText, setPhonePrompt, currentCharacter } from './st.js';
 import {
     getSettings, getData, findThread, appendMessages, ensureThread, addMoment, addNote, saveNow,
     getCast, setCast, findPerson, setFeed, getFeed, getSelfProfile,
@@ -561,89 +561,13 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
     const user = userName();
     const current = currentCharacter();
     const world = current?.group ? current.name : (current?.name || '');
-    const castList = (() => {
-        const list = [];
-        try { list.push(...getCast().filter(person => person?.name)); } catch { /* ignore */ }
-        try {
-            const fromData = (getData()?.world?.cast || []).filter(person => person?.name)
-                .map(person => ({ name: person.name, role: person.role || '', desc: person.desc || '', tags: person.tags || [] }));
-            for (const person of fromData) {
-                if (!list.some(item => item.name === person.name)) list.push(person);
-            }
-        } catch { /* ignore */ }
-        return list;
-    })();
-    const people = castList.map(person => person.name);
-    // 用户点名了角色卡里已有的人：直接把这个人做出来，不用等"遇见"
-    const asked = String(description || '').trim();
-    // 先按名字在 cast 里找，找不到就去所有角色卡里找（哪怕她还没出现在当前剧情里）
-    const norm = text => String(text || '').replace(/[\s·・.、,，。!！?？"'“”「」『』【】()（）]/g, '').toLowerCase();
-    const askedNorm = norm(asked);
-    const nameHit = (list, person) => {
-        const name = norm(person?.name);
-        if (!askedNorm || !name) return false;
-        if (askedNorm.includes(name)) return true;
-        // 名字被截短/加后缀也认（比如 绘梨衣酱 / 绘梨衣同学）
-        if (name.length >= 2 && name.includes(askedNorm) && askedNorm.length >= 2) return true;
-        // 去姓：只留最后 2-3 个字再比一次
-        const tail = name.slice(-2);
-        return tail.length === 2 && askedNorm.includes(tail) && name.length >= 2;
-    };
-    let named = castList.find(person => nameHit(castList, person)) || null;
-    if (!named && asked) {
-        try {
-            const cards = allCharacters() || [];
-            const normCard = text => String(text || '').replace(/[\s·・.、,，。!！?？"'“”「」『』【】()（）]/g, '').toLowerCase();
-            const hit = cards.find(card => {
-                const name = normCard(card?.name);
-                return name && (askedNorm.includes(name) || name.includes(askedNorm) && askedNorm.length >= 2);
-            });
-            if (hit) {
-                named = {
-                    name: hit.name,
-                    role: String(hit.personality || '').slice(0, 20),
-                    desc: [hit.description, hit.scenario].filter(Boolean).join('\n').slice(0, 400),
-                    tags: String(hit.personality || '').split(/[、,，\s]+/).filter(Boolean).slice(0, 10),
-                };
-            }
-        } catch { /* ignore */ }
-    }
-    if (named) {
-        try {
-        const namedCandidate = {
-            id: 'c' + Date.now().toString(36) + 'n',
-            name: named.name,
-            age: '',
-            job: String(named.role || '').slice(0, 40),
-            tags: [named.role, ...(Array.isArray(named.tags) ? named.tags : [])]
-                .map(tag => String(tag || '').trim()).filter(Boolean).slice(0, 10),
-            bio: String(named.desc || named.role || '你在角色卡里见过的这个人。').slice(0, 400),
-            appearance: '',
-            background: '',
-            boundaries: '',
-            must: [named.name],
-            opening: '你在找我？',
-            tone: 'mystery',
-            known: true,
-        };
-        // 其他人继续交给模型生成，名单里保留这个名字
-        const rest = await findMatchesWithCastExcluded({ description: asked, vibes, exclude: [named.name], castList });
-        return [namedCandidate, ...rest].slice(0, 4);
-        } catch (error) {
-            console.warn('[相遇] 点名生成失败，回退到普通生成：', error);
-        }
-    }
-    // 只有真的在卡/名单里找到人名才算"点名"；「贵族」「皇女」这类是描述不是名字
-    const looksLikeName = false;
-    if (!named && looksLikeName) {
-        named = { name: asked, role: '', desc: '用户点名想要这个人。', tags: [] };
-    }
-
+    const people = getCast().map(p => p.name);
+    const asked = description;
     let raw = '';
     try {
         try {
             raw = await generateText({
-                system: sparkSystemPrompt({ world, people, user }) + (named ? '\n候选人名字必须用：' + named.name : ''),
+                system: sparkSystemPrompt({ world, people, user }),
                 prompt: sparkUserPrompt({ description, vibes }),
                 length: 1600,
                 json: true,
@@ -652,7 +576,7 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
             // 有些后端不支持 JSON 模式：退回普通生成，再自己抠 JSON
             console.warn('[相遇] JSON 模式失败，改用普通生成：', jsonModeError?.message || jsonModeError);
             raw = await generateText({
-                system: sparkSystemPrompt({ world, people, user }) + (named ? '\n候选人名字必须用：' + named.name : ''),
+                system: sparkSystemPrompt({ world, people, user }),
                 prompt: sparkUserPrompt({ description, vibes }),
                 length: 1600,
                 json: false,
@@ -663,26 +587,8 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
         sparkDebug.source = 'fallback';
         sparkDebug.error = String(error?.message || error || '');
         console.warn('[相遇] 生成失败，使用兜底名单：', sparkDebug.error);
-        const forced = named?.name || '';
-        sparkFallbackCursor += 1;
-        const pool = sparkFallback({ description, vibes, offset: sparkFallbackCursor * 3 }).candidates;
-        if (!forced) return pool;
-        const local = {
-            id: 'c' + Date.now().toString(36) + 'f',
-            name: forced,
-            age: '',
-            job: named?.role || '你点名想遇见的人',
-            tags: (named?.tags || []).length ? named.tags.slice(0, 10) : ['神秘', '不好接近'],
-            bio: named?.desc || ('你输入的是「' + asked + '」，模型暂时没连上，先按这个名字建了个人。'),
-            appearance: '',
-            background: '',
-            boundaries: '',
-            must: [forced],
-            opening: '你就是一直在找我的那个人？',
-            tone: 'mystery',
-            known: true,
-        };
-        return [local, ...pool.filter(item => item.name !== forced)].slice(0, 4);
+        sparkFallbackCursor++;
+        return sparkFallback({ vibes, offset: sparkFallbackCursor }).candidates;
     }
     const json = extractJson(raw);
     const list = Array.isArray(json?.candidates) ? json.candidates : [];
@@ -708,14 +614,13 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
         sparkFallbackCursor += 1;
         return sparkFallback({ description, vibes, offset: sparkFallbackCursor * 3 }).candidates;
     }
-    // 用户点了名字：第一个候选人必须叫这个名字
-    if (named?.name && list[0]) list[0].name = named.name;
     return list.slice(0, 4).map((item, index) => {
         const difficulty = Number.isFinite(Number(item.difficulty))
             ? lift(item.difficulty, index)
             : lift(baseline - index * 6, index);
         return ({
         id: 'c' + Date.now().toString(36) + index,
+        source: 'AI 推荐',
         name: String(item.name || '某人').slice(0, 24),
         age: String(item.age || '').slice(0, 8),
         job: String(item.job || '').slice(0, 40),
@@ -733,41 +638,6 @@ export async function findMatches({ description = '', vibes = [] } = {}) {
         difficulty,
         });
     });
-}
-
-/** 相遇的辅助：点名某个人之后，用模型补齐剩下几个候选人。 */
-async function findMatchesWithCastExcluded({ description = '', vibes = [], exclude = [] } = {}) {
-    try {
-        const current = currentCharacter();
-        const world = current?.group ? current.name : (current?.name || '');
-        const people = getCast().map(person => person.name).filter(name => !exclude.includes(name));
-        const raw = await generateText({
-            system: sparkSystemPrompt({ world, people, user: userName() })
-                .replace('三个候选人', '候选人')
-                + '\n这次的候选人里不要出现：' + exclude.join('、'),
-            prompt: sparkUserPrompt({ description, vibes }),
-            length: 1600,
-            json: true,
-        });
-        const json = extractJson(raw);
-        const list = Array.isArray(json?.candidates) ? json.candidates : [];
-        return list.slice(0, 3).map((item, index) => ({
-            id: 'c' + Date.now().toString(36) + 'x' + index,
-            name: String(item.name || '某人').slice(0, 24),
-            age: String(item.age || '').slice(0, 8),
-            job: String(item.job || '').slice(0, 40),
-            tags: (Array.isArray(item.tags) ? item.tags : []).map(String).slice(0, 10),
-            bio: String(item.bio || '').slice(0, 400),
-            appearance: String(item.appearance || '').slice(0, 200),
-            background: String(item.background || '').slice(0, 200),
-            boundaries: String(item.boundaries || '').slice(0, 200),
-            must: (Array.isArray(item.must) ? item.must : []).map(String).slice(0, 5),
-            opening: String(item.opening || '').slice(0, 200),
-            tone: ['warm', 'danger', 'young', 'mature', 'mystery'].includes(item.tone) ? item.tone : 'warm',
-        }));
-    } catch {
-        return [];
-    }
 }
 
 /** 相遇：安排一次约会。 */
