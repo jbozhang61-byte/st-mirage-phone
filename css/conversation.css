@@ -1,0 +1,91 @@
+/* Conversation overlays live in the portal, outside the app root. */
+.mp-sheet[data-owner] .mp-sheet-panel { --mp-field:#f0f2f6; --mp-text:#17202a; --mp-text-2:#354052; --mp-text-3:#626c7a; --mp-line:#dce1e8; --mp-accent:#146ac6; background:#fff!important; color:#17202a!important; padding:16px; border-radius:24px; max-height:80%; overflow:auto }
+.mp-sheet[data-owner=discord] .mp-sheet-panel { --mp-accent:#5865f2; border-radius:17px }
+.mp-sheet[data-owner] .mp-sheet-panel :is(.mp-sheet-title,.mp-group__member-name,.mp-group__label,.mp-sheet-close,.mp-input,.mp-st-hint,.mp-field-list label,.mp-dc__mname,.mp-sheet-head) { color:#202531!important }
+.mp-sheet[data-owner] .mp-sheet-panel .mp-input { background:#f1f3f6!important; font-size:15px; padding:12px; min-width:0; width:100%; box-sizing:border-box }
+.mp-sheet[data-owner] .mp-sheet-panel .mp-input::placeholder { color:#697687!important }
+.mp-sheet[data-owner] .mp-sheet-panel .mp-btn.primary { color:white!important; background:var(--mp-accent)!important }
+.mp-sheet[data-owner] .mp-sheet-title { font-size:17px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.mp-sheet[data-owner] .mp-sheet-panel button { cursor:pointer }
+.mp-sheet[data-owner] .mp-sheet-panel .mp-st-hint { font-size:13px }
+.mp-msg-options { display:grid; gap:6px; grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px 0; max-height:48vh; overflow:auto }
+.mp-msg-options p { grid-column:1/-1; color:#586275; font-size:14px }
+.mp-msg-options button,.mp-ig-buttons button { background:#edf0f5; border:0; color:#18212e; border-radius:12px; font-size:15px; font-weight:550; padding:12px; overflow-wrap:anywhere }
+.mp-msg-preview { border-left:3px solid var(--mp-accent); padding:5px 12px; font-size:15px; max-height:90px; overflow:auto; overflow-wrap:anywhere }
+.mp-msg-menu { text-align:center; padding:10px 0; font-size:15px }
+.mp-msg-menu .mp-avatar { margin:auto }
+html body .mp-screen .mp-extra--dc .mp-dc__iconbtn[title="成员列表"] { font-size:13px!important; width:48px!important; white-space:nowrap }
+html body .mp-screen .mp-dc__line .mp-dc-menu { background:none; border:0; color:#636878; font-size:12px; padding:5px 8px; cursor:pointer }
+html body .mp-screen .mp-extra--dc .mp-dc__line { flex-wrap:wrap; gap:4px!important; align-items:center!important }
+html body .mp-screen .mp-extra--dc .mp-dc__line .mp-dc__reply { font-size:17px!important; color:#596176!important; padding:4px }
+html body .mp-screen .mp-extra--dc .mp-dc__actions { display:flex; gap:6px; flex-wrap:wrap }
+html body .mp-screen .mp-extra--dc .mp-dc__main:not(.in-chat) .mp-dc__actions { display:none!important }
+html body .mp-screen .mp-extra--dc .mp-dc__actions button { padding:7px 10px!important; color:#3d4591!important; background:#eef0ff!important; font-size:13px!important }
+html body .mp-screen .mp-extra--dc .mp-dc__msg { padding:9px 16px!important }
+html body .mp-screen .mp-extra--dc .mp-dc__msg>div:last-child { min-width:0; overflow-wrap:anywhere }
+html body .mp-screen .mp-extra--dc .mp-dc__msg .mp-dc__text { font-size:16px!important; line-height:1.5!important }
+html body .mp-screen .mp-tg-page .mp-tg-page__scroll { background:radial-gradient(at top left,#e1efcf,transparent 60%),linear-gradient(130deg,#c0dfdb,#cee3ae)!important; padding:0!important }
+.mp-screen .mp-tg-tools { display:flex; justify-content:space-around; padding:5px; background:#f7f9fd; border-bottom:1px solid #dae1e7 }
+.mp-screen .mp-tg-tools button { border:none; color:#0067bd; background:none; font-size:14px; padding:6px 16px }
+.mp-screen .mp-tg-meta { font-size:11px; color:#527560; display:block; text-align:right; margin-top:3px }
+.mp-screen .mp-tg-meta:empty { display:none }
+html body .mp-screen .mp-tg-page .mp-tg__bubble { cursor:pointer; max-width:84%; flex:none; overflow-wrap:anywhere; box-shadow:0 1px 2px #0001; border:none!important }
+html body .mp-screen .mp-tg-page .mp-tg__bubble:not(.mine) { border-bottom-left-radius:4px!important }
+html body .mp-screen .mp-tg-page .mp-tg__bubble.mine { border-bottom-right-radius:4px!important }
+html body .mp-screen .mp-tg-page :is(.mp-filter-out,.mp-inbox-find[hidden]) { display:none!important }
+.mp-screen .mp-tg-page .mp-tg-page__title { cursor:pointer; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.mp-screen .mp-ig-nav { display:flex; flex:none; justify-content:space-around; background:white; border-top:1px solid #eee; padding:6px 0 12px }
+.mp-screen .mp-ig-nav button { display:grid; justify-items:center; gap:2px; padding:5px 10px; background:none; color:#404040; border:0; font-size:11px; cursor:pointer }
+.mp-screen .mp-ig-nav .mp-ic { width:24px; height:24px }
+.mp-screen .mp-ig-nav .on { color:black; font-weight:bold }
+.mp-screen .mp-ig-nav .on svg { stroke-width:2.6 }
+.mp-screen .mp-ig-nav [data-target=create] svg { border:2px solid #171717; border-radius:7px }
+.mp-ig-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px }
+.mp-ig-grid button { padding:0; border:0; aspect-ratio:3/4; background-position:center; background-size:cover; cursor:pointer }
+.mp-ig-account { display:flex; gap:18px; padding:12px 0; align-items:center; font-size:16px }
+.mp-ig-account p { color:#616161; font-size:14px; margin:6px 0 }
+.mp-ig-buttons { display:flex; gap:6px; margin:12px 0 }
+.mp-ig-buttons button { flex:1; font-size:14px; padding:10px 4px }
+.mp-ig-buttons button:disabled { opacity:.55 }
+.mp-ig-publish { display:grid; gap:12px; color:#565b68; padding:14px 0 }
+.mp-ig-publish img { width:100%; max-height:32vh; object-fit:contain }
+.mp-ig-publish input { color:#232831; width:100%; font-size:14px }
+.mp-ig-story { background-size:cover; background-position:center; display:flex; flex-direction:column; justify-content:space-between; min-height:360px; padding:16px; border-radius:16px; box-shadow:inset 0 -240px 140px -100px #000b; color:white; text-shadow:0 2px 6px #000 }
+.mp-ig-story p { margin:auto 0 12px; font-size:18px; line-height:1.5; overflow-wrap:anywhere }
+.mp-screen [data-app=instagram] .mp-soc__story { font-size:12px; max-width:70px; color:#181818 }
+.mp-screen [data-app=instagram] .mp-soc__story>span:last-child { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; max-width:68px }
+.mp-screen [data-app=instagram] .mp-soc__ighead { cursor:pointer }
+.mp-screen [data-app=instagram] .mp-soc__igcover { aspect-ratio:1/1; height:auto; max-height:55vh; touch-action:manipulation; cursor:pointer }
+.mp-ig-love { position:absolute; inset:0; display:grid; place-items:center; font-size:96px; color:white; text-shadow:0 4px 20px #0004; animation:mp-love-pop .75s both; pointer-events:none }
+@keyframes mp-love-pop { 0% { opacity:0; transform:scale(.2) } 30% { opacity:1; transform:scale(1.15) } 100% { opacity:0; transform:scale(.9) } }
+.mp-screen .mp-ig-detail .mp-soc-page__cover { height:auto; aspect-ratio:1; border-radius:0 }
+.mp-screen .mp-ig-detail .mp-soc-page__author { font-size:16px; font-weight:bold; color:#191919 }
+.mp-screen .mp-ig-detail .mp-soc-page__text { font-size:15px; line-height:1.5 }
+.mp-screen .mp-ig-detail .mp-soc-page__acts { display:flex; flex-wrap:wrap; gap:5px }
+
+html body .mp-sheet[data-owner] { max-height:none!important; height:100%!important }
+html body .mp-sheet[data-owner] .mp-sheet-head { background:white!important; padding:4px 0 12px; border-bottom:1px solid #e9ecf1; margin-bottom:12px }
+html body .mp-sheet[data-owner] .mp-sheet-panel { max-height:85%!important; box-sizing:border-box }
+html body .mp-screen .mp-extra--dc .mp-dc>.mp-dc__rail { padding:6px 10px!important; overflow-x:auto!important; justify-content:safe center!important; box-sizing:border-box }
+html body .mp-screen .mp-app[data-app=discord]:has(.dc-chat) .mp-backchip { display:none!important }
+html body .mp-screen .mp-extra--dc .mp-dc__back { min-width:34px; height:40px; display:grid; place-items:center; cursor:pointer }
+html body .mp-screen .mp-extra--dc .mp-dc__main:not(.in-chat) .mp-dc__channel { height:64px!important; flex:none }
+.mp-screen .mp-dc-channel-body { min-width:0; flex:1; display:grid; gap:4px }
+.mp-screen .mp-dc-channel-body>* { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.mp-screen .mp-dc-channel-body small { color:#60687a; font-size:13px }
+.mp-screen .mp-tg-create { background:none; border:0; white-space:nowrap; color:#0068c0; font-size:14px; cursor:pointer; margin-left:auto }
+html body .mp-screen .mp-inbox-top .mp-tg__me { min-width:0; flex:1; overflow:hidden; padding:8px!important }
+html body .mp-screen .mp-inbox-top .mp-tg__add { flex:none; white-space:nowrap; margin:0 6px!important }
+html body .mp-screen .mp-inbox-top .mp-tg__mephone { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+html body .mp-screen .mp-ig-detail { inset:0!important; padding-top:0!important; z-index:70!important; background:#fff!important }
+html body .mp-screen .mp-ig-detail .mp-soc-page__scroll { scrollbar-width:none }
+html body .mp-screen .mp-ig-detail .mp-cm__send { color:#0064cc!important; background:none!important; font-weight:700 }
+
+html:has(.mp-sheet.in[data-owner]) > .mp-fab.is-open { display:none!important; visibility:hidden!important; pointer-events:none!important }
+.mp-sheet[data-owner] .mp-dc__member { display:flex; align-items:center; gap:12px; padding:9px 0; font-size:15px; border-bottom:1px solid #eee }
+.mp-sheet[data-owner] .mp-dc__mgroup { margin:16px 0 4px; font-size:13px; color:#576178; font-weight:700 }
+.mp-sheet[data-owner] .mp-dc__mrole,.mp-sheet[data-owner] .mp-dc__mempty { font-size:13px; color:#68717d }
+.mp-sheet[data-owner] :is(.mp-confirm-body,.mp-confirm-actions .ghost) { color:#222!important; font-size:15px }
+.mp-sheet[data-owner] .mp-confirm-actions .danger { color:white!important; background:#cc2443!important }
+.mp-sheet[data-owner] .mp-group__pick { color:#25499c; background:#e9f1ff; font-size:14px }
+.mp-screen .mp-ig-detail .mp-cm__head button { color:#515862!important }

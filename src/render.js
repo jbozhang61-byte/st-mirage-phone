@@ -321,6 +321,8 @@ export function sheet({ title = '', content = null, actions = null, height = 'au
 
     const mask = h('div', { class: 'mp-sheet-mask' });
     const wrap = h('div', { class: 'mp-sheet' }, mask, panel);
+    const owner = document.querySelector('.mp-screen .mp-app:not(.is-closing)')?.dataset.app;
+    if (['discord', 'telegram', 'instagram'].includes(owner)) wrap.dataset.owner = owner;
     host.appendChild(wrap);
     requestAnimationFrame(() => wrap.classList.add('in'));
 

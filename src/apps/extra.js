@@ -1,5 +1,5 @@
 /** Discord / Telegram / Spotify / Gmail：打开先显示兜底内容，再让模型按世界生成。 */
-import { h, icon, avatar, sheet, toast } from '../render.js';
+import { h, icon, avatar, sheet, toast, confirmSheet } from '../render.js';
 import { createMusicPlayer } from '../audio.js';
 import { getData, getCast, getFeed, setFeed, saveNow } from '../store.js';
 import { storeImage } from '../images.js';
@@ -11,6 +11,77 @@ import { openGroupCreate, generateMore } from '../groupgen.js';
 import { generateMailReply } from '../mailgen.js';
 import { userName, personaAvatarUrl } from '../st.js';
 
+
+// Only user actions mutate messages. Opening a menu never changes history.
+function messageMenu({ line, mine, list, update, reply, react, targets = [] }) {
+    if (line.pending || line.text === '…') return;
+    const label = line.name || line.author || '消息';
+    const buttons = h('div', { class: 'mp-msg-options' });
+    const box = sheet({ title: label, content: h('div', { class: 'mp-msg-menu' },
+        h('div', { class: 'mp-msg-preview', text: line.text || '附件' }), buttons) });
+    function option(text, fn) {
+        buttons.append(h('button', { type: 'button', text, onclick: () => { box.close(); fn(); } }));
+    }
+    option('回复', reply);
+    option('表情回应', react);
+    option(line.pinned ? '取消置顶' : '置顶消息', () => { line.pinned = !line.pinned; update(); });
+    if (line.text) option('复制文字', async () => {
+        try { await navigator.clipboard.writeText(line.text); toast('已复制'); }
+        catch { toast('剪贴板不可用'); }
+    });
+    if (targets.length && line.text) option('转发', () => {
+        const choices = h('div', { class: 'mp-msg-options' });
+        const pick = sheet({ title: '转发到', content: choices });
+        for (const target of targets) choices.append(h('button', { type: 'button', text: target.name, onclick: () => {
+            pick.close();
+            const text = '转自 ' + label + '：' + line.text;
+            target.messages ||= target.preview ? [{ name: target.name, text: target.preview, time: target.time, mine: false }] : [];
+            target.messages.push({ name: userName() || '我', mine: true, text, ts: Date.now() });
+            target.preview = text;
+            target.time = '刚刚';
+            update();
+            toast('已转发');
+        } }));
+    });
+    if (!mine) return;
+    option('编辑', () => {
+        const input = h('textarea', { class: 'mp-input', rows: 4 });
+        input.value = line.text || '';
+        const editor = sheet({ title: '编辑消息', content: input, actions: h('button', { type: 'button', class: 'mp-btn primary small', text: '保存', onclick: () => {
+            if (!input.value.trim()) return toast('请输入消息内容');
+            line.text = input.value.trim();
+            line.edited = true;
+            editor.close();
+            update();
+        } }) });
+    });
+    option('撤回', () => {
+        const confirm = sheet({ title: '确定撤回这条消息？', content: h('div', { class: 'mp-msg-options' },
+            h('button', { type: 'button', text: '取消', onclick: () => confirm.close() }),
+            h('button', { type: 'button', text: '确认撤回', onclick: () => {
+                const index = list.indexOf(line);
+                if (index >= 0) list.splice(index, 1);
+                confirm.close();
+                update();
+            } })) });
+    });
+}
+
+function showPins(messages, container, selector, clearFilter) {
+    const rows = h('div', { class: 'mp-msg-options' });
+    const box = sheet({ title: '置顶消息', content: rows });
+    messages.forEach((line, index) => {
+        if (!line.pinned) return;
+        rows.append(h('button', { type: 'button', text: (line.name || line.author) + ' · ' + (line.text || '附件'), onclick: () => {
+            clearFilter();
+            box.close();
+            const row = container.querySelectorAll(selector)[index];
+            requestAnimationFrame(() => row?.scrollIntoView({ block: 'center' }));
+            row?.animate([{ opacity: .2 }, { opacity: 1 }], 600);
+        } }));
+    });
+    if (!rows.childElementCount) rows.append(h('p', { text: '还没有置顶消息。打开消息菜单即可置顶。' }));
+}
 
 function profileSheet() {
     const name = userName() || '我';
@@ -51,8 +122,10 @@ function loader(id, render) {
     let busy = false;
     const config = EXTRA[id];
     const load = data => render(data);
-    const refresh = () => {
+    const refresh = async () => {
         if (busy) return;
+        if (['discord', 'telegram'].includes(id) && getFeed(id) &&
+            !await confirmSheet('重新生成会替换现有会话和置顶消息。继续吗？', { ok: '重新生成', danger: true })) return;
         busy = true;
         toast('正在刷新…');
         generateExtra(id).then(next => { load(next); toast('刷新好了'); })
@@ -76,13 +149,18 @@ export function mountDiscord(host, { nav }) {
     el.classList.add('mp-extra--dc');   // 隐藏自带黑色标题栏，内容顶到屏幕最上
     host.appendChild(el);
     let serverIndex = 0;
+    const drafts = new WeakMap();
+    let inChat = false;
     let channelIndex = 0;
     const collapsed = new WeakSet();
     const queries = new WeakMap();
 
     const view = loader('discord', data => {
         const servers = Array.isArray(data.servers) ? data.servers : [];
-        if (!servers.length) return;
+        if (!servers.length) {
+            body.replaceChildren(h('button', { type: 'button', class: 'mp-btn primary', text: '创建服务器', onclick: () => addServer(data) }));
+            return;
+        }
         serverIndex = Math.min(serverIndex, servers.length - 1);
         const server = servers[serverIndex];
         channelIndex = Math.min(channelIndex, Math.max(0, (server.channels || []).length - 1));
@@ -101,10 +179,11 @@ export function mountDiscord(host, { nav }) {
 
         const main = h('div', { class: 'mp-dc__main' });
         const channelQuery = queries.get(server) || '';
+        const names = [...new Set([...(server.memberList || []), ...(server.channels || []).flatMap(c => (c.messages || []).map(m => m.author))].filter(name => name && name !== server.name))];
         main.appendChild(h('div', { class: 'mp-dc__server' },
             h('span', { class: 'mp-dc__hash', text: '#', onclick: () => openDcGroup() }), h('span', { onclick: () => openDcGroup(), text: server.name }),
             h('button', { type: 'button', class: 'mp-dc__addch', text: '+ 频道', onclick: () => addChannel(data, server) }),
-            h('span', { class: 'mp-dc__members', text: (server.memberCount || server.memberList?.length || server.channels?.length || 0).toLocaleString('en-US') + ' 位成员' + (server.style ? ' · ' + server.style : '') }),
+            h('span', { class: 'mp-dc__members', text: (Math.max(server.memberCount || 0, names.length)).toLocaleString('en-US') + ' 位成员' + (server.style ? ' · ' + server.style : '') }),
         ));
         if (server.notice) {
             main.appendChild(h('div', { class: 'mp-conv__notice', onclick: () => openDcGroup() },
@@ -112,7 +191,7 @@ export function mountDiscord(host, { nav }) {
         }
         // 搜索框（只筛频道，不影响聊天内容）
         const searchInput = h('input', {
-            class: 'mp-dc__search', type: 'text', placeholder: '搜索频道', value: channelQuery,
+            class: 'mp-dc__search', type: 'text', placeholder: '搜索频道或最近消息', value: channelQuery,
             oninput: event => { queries.set(server, event.target.value); filterChannels(); },
         });
         main.appendChild(searchInput);
@@ -161,10 +240,13 @@ export function mountDiscord(host, { nav }) {
             }
             main.appendChild(h('div', {
                 class: 'mp-dc__channel' + (index === channelIndex ? ' on' : ''),
-                onclick: () => { channelIndex = index; server._inChat = true; item.unread = 0; save(data); view.render(data); },
+                onclick: () => { channelIndex = index; inChat = true; item.unread = 0; save(data); view.render(data); },
             },
                 h('span', { class: 'mp-dc__chan-icon', text: iconFor(item.name) }),
-                h('span', { class: 'mp-dc__chan-name', text: item.name }),
+                h('div', { class: 'mp-dc-channel-body' },
+                    h('span', { class: 'mp-dc__chan-name', text: item.name }),
+                    h('small', { text: drafts.get(item) ? '草稿 · ' + drafts.get(item) :
+                        (item.messages?.length ? [item.messages.at(-1).author, item.messages.at(-1).text || '附件'].join('：') : '暂无消息') })),
                 item.unread ? h('span', { class: 'mp-dc__unread', text: String(item.unread) }) : null));
             groups.at(-1).entries.push(main.lastChild);
         });
@@ -188,7 +270,7 @@ export function mountDiscord(host, { nav }) {
         main.appendChild(h('div', { class: 'mp-dc__bar' },
             h('span', {
                 class: 'mp-dc__back', text: '‹',
-                onclick: () => { server._inChat = false; view.render(data); },
+                onclick: () => { inChat = false; view.render(data); },
             }),
             h('span', { class: 'mp-dc__hash2', text: '#' }),
             h('span', { class: 'mp-dc__title', text: channel.name }),
@@ -203,11 +285,13 @@ export function mountDiscord(host, { nav }) {
                 },
             }),
             h('span', {
-                class: 'mp-dc__iconbtn', text: '☺',
+                class: 'mp-dc__iconbtn', text: '成员', title: '成员列表',
                 onclick: () => {
-                    const cast = getCast();
-                    const online = cast.slice(0, Math.max(1, Math.ceil(cast.length / 2)));
-                    const offline = cast.slice(online.length);
+                    const people = getCast();
+                    const cast = names.length ? names.map(name => people.find(p => p.name === name) || { name }) : people;
+                    const active = new Set((channel.messages || []).slice(-30).map(m => m.author));
+                    const online = cast.filter(p => active.has(p.name));
+                    const offline = cast.filter(p => !active.has(p.name));
                     const rows = list => (list.length
                         ? list.map(person => h('div', { class: 'mp-dc__member' },
                             avatar({ name: person.name, size: 30, link: false }),
@@ -218,8 +302,8 @@ export function mountDiscord(host, { nav }) {
                     sheet({
                         title: '成员 · ' + server.name,
                         content: h('div', { class: 'mp-dc__members-panel' },
-                            h('div', { class: 'mp-dc__mgroup', text: '在线 — ' + online.length }), ...rows(online),
-                            h('div', { class: 'mp-dc__mgroup', text: '离线 — ' + offline.length }), ...rows(offline)),
+                            h('div', { class: 'mp-dc__mgroup', text: '近期发言 — ' + online.length }), ...rows(online),
+                            h('div', { class: 'mp-dc__mgroup', text: '其他成员 — ' + offline.length }), ...rows(offline)),
                     });
                 },
             }),
@@ -228,9 +312,9 @@ export function mountDiscord(host, { nav }) {
                 onclick: () => memberSheet(),
             }),
         ));
-        main.classList.toggle('in-chat', !!server._inChat);
-        body.classList.toggle('dc-list', !server._inChat);   // 列表页不显示输入框和底部用户栏
-        body.classList.toggle('dc-chat', !!server._inChat);  // 聊天页隐藏底部用户栏
+        main.classList.toggle('in-chat', !!inChat);
+        body.classList.toggle('dc-list', !inChat);   // 列表页不显示输入框和底部用户栏
+        body.classList.toggle('dc-chat', !!inChat);  // 聊天页隐藏底部用户栏
 
         // 侧滑返回：从屏幕左边缘往右滑 -> 回到频道列表
         (() => {
@@ -250,8 +334,8 @@ export function mountDiscord(host, { nav }) {
                 if (!touch) return;
                 const dx = touch.clientX - startX;
                 const dy = Math.abs(touch.clientY - startY);
-                if (dx > 60 && dy < 80 && server._inChat) {
-                    server._inChat = false;
+                if (dx > 60 && dy < 80 && inChat) {
+                    inChat = false;
                     view.render(data);
                 }
             };
@@ -259,6 +343,8 @@ export function mountDiscord(host, { nav }) {
             main.addEventListener('touchend', onEnd, { passive: true });
         })();
         main.appendChild(h('div', { class: 'mp-dc__actions' },
+            h('button', { type: 'button', class: 'mp-dc-pins', text: '置顶消息', onclick: () =>
+                showPins(channel.messages || [], main, '.mp-dc__msg', () => { messageFind.value = ''; messageFind.oninput(); }) }),
             h('button', { type: 'button', text: '重新生成', onclick: () => moreChannel(data, server, channel, 'replace') }),
             h('button', { type: 'button', text: '追加', onclick: () => moreChannel(data, server, channel, 'append') }),
         ));
@@ -288,7 +374,12 @@ export function mountDiscord(host, { nav }) {
             main.appendChild(h('div', { class: 'mp-dc__msg' },
                 avatar({ name: message.author, size: 28 }),
                 h('div', {},
-                    h('div', { class: 'mp-dc__line' }, h('b', { text: message.author }), h('span', { text: message.time }),
+                    h('div', { class: 'mp-dc__line' }, h('b', { text: message.author }), h('span', { text: [message.time, message.edited && '已编辑', message.pinned && '置顶'].filter(Boolean).join(' · ') }),
+                        h('button', { type: 'button', class: 'mp-dc-menu', text: '•••', 'aria-label': '消息操作', onclick: () => messageMenu({
+                            line: message, list: channel.messages, mine: message.mine || message.author === (userName() || '我'),
+                            update: () => { save(data); view.render(data); },
+                            react: () => openReaction(data, message), reply: () => replyTo(message),
+                        }) }),
                         h('span', {
                             class: 'mp-dc__reply', text: '↩',
                             onclick: event => { event.stopPropagation(); replyTo(message); },
@@ -322,10 +413,10 @@ export function mountDiscord(host, { nav }) {
             const input = h('input', {
                 class: 'mp-input', type: 'number', min: '2', max: '999999',
                 placeholder: '成员总数，比如 500 或 1000',
-                value: String(server.memberCount || server.memberList?.length || 0),
+                value: String(Math.max(server.memberCount || 0, names.length)),
             });
-            return sheet({
-                title: '成员 · ' + server.name,
+            const memberBox = sheet({
+                title: '成员总数',
                 content: h('div', { class: 'mp-field-list' }, input,
                     h('div', { class: 'mp-st-hint', text: '填多少，频道顶部就显示多少人（会自动补足成员列表）。' })),
                 actions: h('div', {},
@@ -345,32 +436,29 @@ export function mountDiscord(host, { nav }) {
                             server.memberList = list;
                             save(data);
                             view.render(data);
+                            memberBox.close();
                             toast('成员总数已设为 ' + value);
                         },
                     }),
                     h('button', {
                         class: 'mp-btn ghost small', type: 'button', text: '服务器设置',
-                        onclick: () => { openDcGroup(); },
+                        onclick: () => { memberBox.close(); openDcGroup(); },
                     })),
             });
         }
 
         /** Discord 服务器设置：服务器名 / 公告 / 成员。 */
         function openDcGroup() {
-            const cast = getCast().map(person => person.name).filter(Boolean);
-            if (!Array.isArray(server.memberList) || !server.memberList.length) {
-                server.memberList = cast.slice(0, 6);
-                if (!server.memberList.length) server.memberList = [server.name];
-            }
             groupSheet({
                 title: '服务器设置 · ' + server.name,
                 name: server.name,
                 notice: server.notice || '',
-                members: server.memberList,
+                members: names,
                 onSave: saved => {
                     server.name = saved.name || server.name;
                     server.notice = saved.notice;
                     server.memberList = saved.members;
+                    server.memberCount = saved.members.length;
                     save(data);
                     view.render(data);
                 },
@@ -385,6 +473,11 @@ export function mountDiscord(host, { nav }) {
         );
         panel.addEventListener('click', profileSheet);
         const composerInput = h('input', { class: 'mp-dc__input', type: 'text', placeholder: '发消息到 #' + channel.name });
+        composerInput.value = drafts.get(channel) || '';
+        composerInput.oninput = () => drafts.set(channel, composerInput.value);
+        composerInput.onkeydown = event => {
+            if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); composer.querySelector('.mp-dc__send').click(); }
+        };
         const composer = h('div', { class: 'mp-dc__composer' },
             h('span', {
                 class: 'mp-dc__plus', text: '+',
@@ -397,6 +490,7 @@ export function mountDiscord(host, { nav }) {
                     const text = composerInput.value.trim();
                     if (!text) return;
                     composerInput.value = '';
+                    drafts.delete(channel);
                     postMessage(text);
                 },
             }, '发送'),
@@ -404,6 +498,7 @@ export function mountDiscord(host, { nav }) {
         const mediaRow = h('div', { class: 'mp-tg__media' },
             h('button', { type: 'button', class: 'mp-chip', text: '表情', onclick: () => {
                 composerInput.value += ['🙂', '😂', '😭', '🥺', '👀', '👍'][Math.floor(Math.random() * 6)];
+                composerInput.oninput();
                 composerInput.focus?.();
             } }),
             h('button', { type: 'button', class: 'mp-chip', text: '图片', onclick: () => dcMediaSheet('图片') }),
@@ -503,17 +598,20 @@ export function mountDiscord(host, { nav }) {
 
         async function postMessage(text) {
             channel.messages = channel.messages || [];
-            channel.messages.push({ author: userName() || '我', text, time: '刚刚', ts: Date.now() });
+            channel.messages.push({ author: userName() || '我', mine: true, text, time: '刚刚', ts: Date.now() });
             save(data);
             view.render(data);
             await queueReply();
         }
         body.append(h('div', { class: 'mp-dc' }, rail, h('div', { class: 'mp-dc__wrap' }, main, mediaRow, composer, panel)));
 
+        if (inChat) requestAnimationFrame(() => { main.scrollTop = main.scrollHeight; });
+
         // 引用回复：把原话塞进输入框，发出去就带着「> 作者：内容」
         function replyTo(message) {
             const quote = '> ' + message.author + '：' + String(message.text || '').replace(/\s+/g, ' ').slice(0, 60) + '\n';
-            composerInput.value = quote;
+            composerInput.value = quote + composerInput.value;
+            composerInput.oninput();
             composerInput.focus?.();
             try { composerInput.setSelectionRange(quote.length, quote.length); } catch { /* ignore */ }
         }
@@ -521,7 +619,6 @@ export function mountDiscord(host, { nav }) {
 
     function save(data) {
         setFeed('discord', data);
-        saveNow('data');
     }
 
     function toggleReaction(data, message, emoji) {
@@ -570,6 +667,8 @@ export function mountDiscord(host, { nav }) {
     }
 
     async function moreChannel(data, server, channel, mode) {
+        if (mode === 'replace' && channel.messages?.length &&
+            !await confirmSheet('重新生成将替换本频道的消息，包括置顶消息。', { ok: '替换', danger: true })) return;
         toast(mode === 'replace' ? '正在重新生成…' : '正在追加…');
         try {
             const result = await generateMore({ kind: 'discord', name: channel.name, style: server.style || '', count: 4 });
@@ -604,6 +703,8 @@ export function mountDiscord(host, { nav }) {
                     })),
                 });
                 channelIndex = server.channels.length - 1;
+                queries.delete(server);
+                inChat = true;
                 save(data);
                 view.render(data);
             },
@@ -620,6 +721,7 @@ export function mountTelegram(host, { nav }) {
     host.appendChild(el);
 
     let tgFilter = 'all', tgQuery = '';
+    const drafts = new WeakMap();
     const view = loader('telegram', data => {
         body.innerHTML = '';
         const me = h('div', { class: 'mp-tg__me', onclick: profileSheet },
@@ -629,7 +731,31 @@ export function mountTelegram(host, { nav }) {
         );
 
         const add = h('button', { type: 'button', class: 'mp-tg__add', onclick: () => addGroup(data) }, icon('plus'), '新建群组');
-        const top = h('div', { class: 'mp-inbox-top' }, me, add);
+        const create = h('button', { type: 'button', class: 'mp-tg-create', text: '新私聊', onclick: () => {
+            const name = h('input', { class: 'mp-input', placeholder: '输入角色名' });
+            const start = () => {
+                const value = name.value.trim().slice(0, 40);
+                if (!value) return toast('请输入角色名');
+                data.chats ||= [];
+                let chat = data.chats.find(c => !c.group && c.name === value);
+                if (!chat) {
+                    chat = { name: value, group: false, preview: '', time: '', messages: [] };
+                    data.chats.unshift(chat);
+                }
+                chat.archived = false;
+                chat.unread = 0;
+                save(data);
+                tgFilter = 'all';
+                tgQuery = '';
+                box.close();
+                view.render(data);
+                openChat(chat);
+            };
+            const box = sheet({ title: '新建私聊', content: h('div', { class: 'mp-field-list' }, name,
+                h('div', { class: 'mp-msg-options' }, ...getCast().map(p => h('button', { type: 'button', text: p.name, onclick: () => { name.value = p.name; start(); } })))),
+                actions: h('button', { type: 'button', class: 'mp-btn primary small', text: '打开', onclick: start }) });
+        } });
+        const top = h('div', { class: 'mp-inbox-top' }, me, create, add);
         const search = h('input', { type: 'search', class: 'mp-inbox-find', placeholder: '搜索聊天和消息', value: tgQuery });
         body.append(top, search);
         const chips = h('div', { class: 'mp-tg__chips' });
@@ -665,7 +791,7 @@ export function mountTelegram(host, { nav }) {
                             h('b', { text: (chat.pinned ? "📌 " : "") + chat.name }),
                             chat.group ? h('span', { class: 'mp-tg__members', text: chat.members ? chat.members + ' 人' : '群组' }) : null,
                             h('span', { class: 'mp-tg__time', text: chat.time })),
-                        h('div', { class: 'mp-tg__preview', text: hit?.text || chat.preview }),
+                        h('div', { class: 'mp-tg__preview', text: hit?.text || (drafts.get(chat) ? '草稿：' + drafts.get(chat) : chat.preview || '开始聊天') }),
                     h('div', { class: 'mp-inbox-actions' },
                         action(chat.pinned ? '取消置顶' : '置顶', 'pinned', !chat.pinned),
                         action(chat.archived ? '移回聊天' : '归档', 'archived', !chat.archived),
@@ -680,7 +806,7 @@ export function mountTelegram(host, { nav }) {
         drawChats();
     });
 
-    function save(data) { setFeed('telegram', data); saveNow('data'); }
+    function save(data) { setFeed('telegram', data); }
 
     function addGroup(data) {
         openGroupCreate({
@@ -709,54 +835,69 @@ export function mountTelegram(host, { nav }) {
         const chip = document.querySelector('.mp-backchip');
         if (chip) chip.style.display = 'none';
         const close = () => {
+            drafts.set(chat, input.value);
+            view.repaint();
             page.classList.add('is-closing');
             setTimeout(() => { page.remove(); if (chip) chip.style.display = ''; }, 220);
         };
-        const messages = chat.messages?.length ? chat.messages : [
-            { name: chat.name, text: chat.preview || '在吗？', mine: false },
-            { name: userName() || '我', text: '在。', mine: true },
-            { name: chat.name, text: chat.group ? '今晚有人来吗？' : '刚到家，等我一下。', mine: false },
-        ];
+        const messages = Array.isArray(chat.messages) ? chat.messages :
+            (chat.preview ? [{ name: chat.name, text: chat.preview, time: chat.time, mine: false }] : []);
         const list = h('div', { class: 'mp-tg__msgs' });
-        const draw = () => {
-            list.innerHTML = '';
-            for (const line of messages) {
-                list.appendChild(h('div', {
-                    class: 'mp-tg__bubble' + (line.mine ? ' mine' : ''),
-                    onclick: () => {
-                        if (line.mine) {
-                            // 自己的：点一下撤回
-                            const index = messages.indexOf(line);
-                            if (index < 0) return;
-                            messages.splice(index, 1);
-                            chat.messages = messages;
-                            chat.preview = messages[messages.length - 1]?.text || chat.preview;
-                            draw();
-                            saveChat();
-                            toast('已撤回');
-                            return;
-                        }
-                        input.value = '> ' + line.name + '：' + String(line.text || '').slice(0, 60) + '\n';
-                        input.focus?.();
-                    },
-                },
-                    h('div', { class: 'mp-tg__bname', text: line.name }), line.text));
-            }
-            // 像「消息」一样：新消息进来就贴在底部
-            requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
-        };
-        draw();
-        const input = h('input', { class: 'mp-cm__input', type: 'text', placeholder: '发消息…' });
+        const input = h('input', { class: 'mp-cm__input', type: 'text', placeholder: '发消息…', value: drafts.get(chat) || '' });
+        const find = h('input', { type: 'search', class: 'mp-inbox-find', hidden: true, placeholder: '在此对话中查找' });
         const saveChat = () => {
             const data = getFeed('telegram');
-            if (data) { data.chats = (data.chats || []).map(item => item.name === chat.name ? chat : item); save(data); }
+            if (!data?.chats?.includes(chat)) return;
+            chat.messages = messages;
+            save(data);
+            view.repaint();
         };
+        function update() {
+            chat.preview = messages.at(-1)?.text || '';
+            saveChat();
+            draw();
+        }
+        function actions(line) {
+            messageMenu({
+                line, mine: line.mine, list: messages, update,
+                targets: (getFeed('telegram')?.chats || []).filter(c => c !== chat),
+                reply: () => { input.value = '> ' + line.name + '：' + String(line.text).slice(0, 60) + ' ' + input.value; input.focus(); },
+                react: () => {
+                    const picker = sheet({ title: '表情回应', content: h('div', { class: 'mp-msg-options' },
+                        ...['👍','❤️','😂','🔥','😢','👏'].map(emoji => h('button', { type: 'button', text: emoji, onclick: () => {
+                            line.reaction = line.reaction === emoji ? '' : emoji;
+                            picker.close(); update();
+                        } }))) });
+                },
+            });
+        }
+        const draw = () => {
+            list.replaceChildren();
+            const q = find.value.trim().toLowerCase();
+            let count = 0;
+            for (const line of messages) {
+                const match = [line.name, line.text].join(' ').toLowerCase().includes(q);
+                if (match) count++;
+                const time = line.ts ? new Date(line.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : line.time;
+                list.append(h('div', { class: 'mp-tg__bubble' + (line.mine ? ' mine' : '') + (match ? '' : ' mp-filter-out'), onclick: () => actions(line) },
+                    chat.group && !line.mine ? h('div', { class: 'mp-tg__bname', text: line.name }) : null, line.text,
+                    h('small', { class: 'mp-tg-meta', text: [line.reaction, line.pinned && '置顶', line.edited && '已编辑', time].filter(Boolean).join('  ') })));
+            }
+            if (!count) list.append(h('div', { class: 'mp-list-empty', text: q ? '没有找到相关消息' : '还没有消息' }));
+            requestAnimationFrame(() => { if (!q && find.hidden) list.scrollTop = list.scrollHeight; });
+        };
+        find.oninput = draw;
+        input.onkeydown = event => { if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); send(); } };
+        draw();
         const send = async raw => {
             // 可能是按钮事件对象，别把它当文字发出去
             const source = raw && typeof raw === 'object' ? undefined : raw;
             const text = String(source ?? input.value).trim();
             if (!text) return;
-            messages.push({ name: userName() || '我', text, mine: true });
+            drafts.delete(chat);
+            find.hidden = true;
+            find.value = '';
+            messages.push({ name: userName() || '我', text, mine: true, ts: Date.now() });
             chat.messages = messages;
             chat.preview = text;
             chat.time = '刚刚';
@@ -778,7 +919,7 @@ export function mountTelegram(host, { nav }) {
                 return picked.length ? picked : [chat.name];
             })();
             const TG_TALK = ['在的。', '看到消息了。', '嗯，你说。', '刚在忙，现在回了。', '这个我得想想。', '好，听你的。'];
-            const pending = responders.map(name => ({ name, text: '…', mine: false }));
+            const pending = responders.map(name => ({ name, text: '…', mine: false, ts: Date.now() }));
             for (const line of pending) messages.push(line);
             chat.messages = messages;
             draw();
@@ -810,15 +951,11 @@ export function mountTelegram(host, { nav }) {
         /** Telegram 群设置：群名 / 公告 / 成员。 */
         function openTgGroup() {
             const cast = getCast().map(person => person.name).filter(Boolean);
-            if (!Array.isArray(chat.memberList) || !chat.memberList.length) {
-                chat.memberList = cast.slice(0, 6);
-                if (!chat.memberList.length) chat.memberList = [chat.name];
-            }
             groupSheet({
                 title: '群聊设置 · ' + chat.name,
                 name: chat.name,
                 notice: chat.notice || '',
-                members: chat.memberList,
+                members: chat.memberList?.length ? [...chat.memberList] : cast.slice(0, 6),
                 onSave: saved => {
                     chat.name = saved.name || chat.name;
                     chat.notice = saved.notice;
@@ -866,6 +1003,8 @@ export function mountTelegram(host, { nav }) {
 
         const more = async mode => {
             if (!chat.group) return;
+            if (mode === 'replace' && messages.length &&
+                !await confirmSheet('重新生成将替换此群的消息，包括置顶消息。', { ok: '替换', danger: true })) return;
             toast(mode === 'replace' ? '正在重新生成…' : '正在追加…');
             try {
                 const result = await generateMore({ kind: 'telegram', name: chat.name, style: chat.style || '', count: 5 });
@@ -880,8 +1019,7 @@ export function mountTelegram(host, { nav }) {
                 chat.messages = messages;
                 chat.preview = messages[messages.length - 1]?.text || chat.preview;
                 chat.time = '刚刚';
-                const data = getFeed('telegram');
-                if (data) { data.chats = (data.chats || []).map(item => item.name === chat.name ? chat : item); save(data); }
+                saveChat();
                 draw();
                 toast(mode === 'replace' ? '已重新生成' : '已追加');
             } catch (error) {
@@ -893,13 +1031,25 @@ export function mountTelegram(host, { nav }) {
                 h('button', { type: 'button', class: 'mp-tg-page__back', onclick: close }, icon('back')),
                 h('div', {
                     class: 'mp-tg-page__title',
-                    onclick: () => { if (chat.group) openTgGroup(); },
-                    text: chat.name + (chat.group ? ' · ' + ((chat.memberList || []).length || chat.members || 0) + ' 人' : '') + (chat.style ? ' · ' + chat.style : '') }),
+                    onclick: () => {
+                        if (chat.group) return openTgGroup();
+                        sheet({ title: chat.name, content: h('div', { class: 'mp-msg-menu' },
+                            avatar({ name: chat.name, size: 72, link: false }),
+                            h('p', { text: '私聊 · ' + messages.length + ' 条消息' }),
+                            h('p', { text: messages.filter(m => m.pinned).length + ' 条置顶消息' })) });
+                    },
+                    text: chat.name + (chat.group ? ' · ' + Math.max(chat.memberList?.length || 0, chat.members || 0) + ' 人' : '') + (chat.style ? ' · ' + chat.style : '') }),
                 chat.group ? h('div', { class: 'mp-tg-page__actions' },
                     h('button', { type: 'button', class: 'mp-tg-page__more', text: '重新生成', onclick: () => more('replace') }),
                     h('button', { type: 'button', class: 'mp-tg-page__more', text: '追加', onclick: () => more('append') }),
                 ) : null,
             ),
+            h('div', { class: 'mp-tg-tools' },
+                h('button', { type: 'button', text: '搜索消息', onclick: () => {
+                    find.hidden = !find.hidden; find.value = ''; draw(); if (!find.hidden) find.focus();
+                } }),
+                h('button', { type: 'button', text: '置顶消息', onclick: () => showPins(messages, list, '.mp-tg__bubble', () => { find.value = ''; draw(); }) })),
+            find,
             chat.notice ? h('div', { class: 'mp-conv__notice', onclick: () => openTgGroup() },
                 h('span', { class: 'mp-conv__notice-text', text: chat.notice })) : null,
             h('div', { class: 'mp-tg-page__scroll' }, list),
@@ -911,7 +1061,7 @@ export function mountTelegram(host, { nav }) {
             h('div', { class: 'mp-cm__composer' }, input, h('button', { type: 'button', class: 'mp-cm__send', onclick: () => send() }, '发送')),
         );
         screen.appendChild(page);
-        setTimeout(() => input.focus?.(), 200);
+        if (tgQuery && messages.some(m => String(m.text).toLowerCase().includes(tgQuery.toLowerCase()))) { find.hidden = false; find.value = tgQuery; draw(); }
     }
 
     refresh.addEventListener('click', view.refresh);

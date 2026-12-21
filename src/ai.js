@@ -1147,7 +1147,8 @@ export async function searchWeb(query) {
 }
 
 /** 商店里的社交 App：拉一次内容。 */
-export async function generateSocial(appId) {
+export async function generateSocial(appId, { persist = true } = {}) {
+    const context = getData();
     const config = SOCIAL[appId];
     if (!config) throw new Error('没有这个应用');
     const user = userName();
@@ -1166,12 +1167,15 @@ export async function generateSocial(appId) {
     });
     const items = config.parse(raw);
     if (!items.length) throw new Error('这次没生成出内容');
-    setFeed(appId, items);
+    if (getData() !== context) throw new Error('聊天已切换，未覆盖当前动态');
+    if (persist) setFeed(appId, items);
     return items;
 }
 
 /** Discord / Telegram / Spotify / Gmail。 */
 export async function generateExtra(appId) {
+    const context = getData();
+    const original = context.feeds?.[appId];
     const config = EXTRA[appId];
     if (!config) throw new Error('没有这个应用');
     const user = userName();
@@ -1187,6 +1191,8 @@ export async function generateExtra(appId) {
     const parsed = config.parse(extractJson(raw) || {});
     const has = (parsed.servers?.length || parsed.chats?.length || parsed.tracks?.length || parsed.emails?.length);
     if (!has) throw new Error('这次没生成出内容');
+    if (getData() !== context) throw new Error('聊天已切换，未覆盖当前会话');
+    if (context.feeds?.[appId] !== original) return context.feeds?.[appId] || parsed;
     setFeed(appId, parsed);
     return parsed;
 }

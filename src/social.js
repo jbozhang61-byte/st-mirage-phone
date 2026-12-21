@@ -19,7 +19,7 @@ const schema = {
 
 const prompt = {
     x: '生成 6 条 X / Twitter 动态，像真人在发：短、有情绪、偶尔带话题。',
-    instagram: '生成 8 条 Instagram 帖子，配文短，像照片日记。',
+    instagram: '生成 8 条 Instagram 帖子，来自至少 5 个不同的账号，不能代替用户本人发帖。优先选择世界里的角色，也可创建当地摄影师、餐馆或旅行者。每人有独立的近况与口吻，配文像照片日记。',
     reddit: '生成 6 个 Reddit 帖子，标题像真的，板块名合理。',
     zhihu: '生成 6 个知乎问题和一句回答摘要。',
     quora: '生成 6 个 Quora 问题和一句回答摘要。',
@@ -37,8 +37,9 @@ export const SOCIAL = Object.fromEntries(Object.keys(schema).map(id => [id, {
     parse: raw => {
         const json = extractJson(raw) || {};
         const list = json.posts || json.threads || json.questions || json.videos || [];
+        const batch = Date.now().toString(36);
         return list.slice(0, 10).map((item, index) => ({
-            id: id + index,
+            id: id + '-' + batch + '-' + index,
             author: String(item.author || '网友').slice(0, 30),
             handle: String(item.handle || '').slice(0, 24),
             time: String(item.time || '刚刚').slice(0, 16),
