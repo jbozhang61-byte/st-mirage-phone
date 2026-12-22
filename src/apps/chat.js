@@ -9,12 +9,10 @@ import { replyToThread, isBusy, aiEvents, quoteForBring, friendlyError, refreshI
 import { storeImage, resolveImage } from '../images.js';
 import { parseLine } from '../prompts.js';
 import { speak, stopTts } from '../tts.js';
-import { wxTabs } from './wx-tabs.js';
 
 const EMOJIS = ['😊', '😂', '🥺', '😭', '😳', '😴', '😡', '🫂', '🌙', '☀️', '🌸', '🍰', '☕', '🎧', '💤', '❤️'];
 
 export function mountChat(host, { nav, params }) {
-    nav.setChrome?.('light');
     return params?.threadId ? mountConversation(host, nav, params.threadId) : mountList(host, nav);
 }
 
@@ -33,7 +31,6 @@ function mountList(host, nav) {
         }, icon('plus')),
     ));
     el.appendChild(body);
-    el.appendChild(wxTabs(nav, 'chat'));
     host.appendChild(el);
 
     function render() {

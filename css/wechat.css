@@ -1,13 +1,12 @@
 /* =========================================================
-   微信原生皮肤 — 消息 / 通讯录 / 朋友圈 / 我
+   微信原生皮肤 — 通讯录 / 朋友圈 / 我
    浅灰底 #EDEDED · 白底列表 · 微信绿 #07C160 · 气泡 #95EC69
    ========================================================= */
 
 /* 真实 App 的导航栏不会在标题下再写一行英文 */
-.mp-root .mp-nav__title small { display: none !important; }
+.mp-root .mp-app:not([data-app="chat"]) .mp-nav__title small { display: none !important; }
 
-/* ---------- 1. 配色变量（只作用于四件套） ---------- */
-.mp-screen .mp-app[data-app="chat"],
+/* ---------- 1. 配色变量（只作用于三个页面） ---------- */
 .mp-screen .mp-app[data-app="contacts"],
 .mp-screen .mp-app[data-app="moments"],
 .mp-screen .mp-app[data-app="me"] {
@@ -29,17 +28,14 @@
     color: var(--mp-text);
 }
 
-.mp-screen:has(.mp-app[data-app="chat"]),
 .mp-screen:has(.mp-app[data-app="contacts"]),
 .mp-screen:has(.mp-app[data-app="moments"]),
 .mp-screen:has(.mp-app[data-app="me"]) { background: #ededed; }
-.mp-screen:has(.mp-app[data-app="chat"]) .mp-wallpaper,
 .mp-screen:has(.mp-app[data-app="contacts"]) .mp-wallpaper,
 .mp-screen:has(.mp-app[data-app="moments"]) .mp-wallpaper,
 .mp-screen:has(.mp-app[data-app="me"]) .mp-wallpaper { display: none; }
 
 /* ---------- 2. 顶部导航：微信的浅灰栏，黑色图标 ---------- */
-.mp-screen .mp-app[data-app="chat"] .mp-nav,
 .mp-screen .mp-app[data-app="contacts"] .mp-nav,
 .mp-screen .mp-app[data-app="moments"] .mp-nav {
     height: 48px;
@@ -49,13 +45,10 @@
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 }
-.mp-screen .mp-app[data-app="chat"] .mp-nav__title,
 .mp-screen .mp-app[data-app="contacts"] .mp-nav__title,
 .mp-screen .mp-app[data-app="moments"] .mp-nav__title { font-size: 17px; font-weight: 600; letter-spacing: 0; }
-.mp-screen .mp-app[data-app="chat"] .mp-nav__btn,
 .mp-screen .mp-app[data-app="contacts"] .mp-nav__btn,
 .mp-screen .mp-app[data-app="moments"] .mp-nav__btn { background: transparent; color: #191919; }
-.mp-screen .mp-app[data-app="chat"] .mp-nav__btn.accent,
 .mp-screen .mp-app[data-app="contacts"] .mp-nav__btn.accent,
 .mp-screen .mp-app[data-app="moments"] .mp-nav__btn.accent { color: #191919; }
 /* 微信主页面顶部没有返回箭头：仅窄屏（全屏手机）隐藏，靠右下角悬浮球回桌面；宽屏窗口仍保留返回入口 */
@@ -93,105 +86,6 @@
 .mp-screen .mp-wx-tab__ico .mp-ic { width: 24px; height: 24px; }
 .mp-screen .mp-wx-tab__label { font-size: 10.5px; letter-spacing: .2px; line-height: 1.1; }
 .mp-screen .mp-wx-tab.is-on { color: #07c160; }
-
-/* ---------- 4. 微信 · 消息列表 ---------- */
-.mp-screen .mp-app[data-app="chat"] .mp-conv { background: #ededed; }
-.mp-screen .mp-app[data-app="chat"] .mp-body { background: #fff; padding-bottom: 0; }
-.mp-screen .mp-app[data-app="chat"] .mp-threads { gap: 0; padding: 0; background: #fff; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread {
-    position: relative;
-    border: 0 !important;
-    border-radius: 0 !important;
-    padding: 12px 16px;
-    gap: 12px;
-    background: #fff !important;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-thread::after {
-    content: ''; position: absolute; left: 72px; right: 0; bottom: 0;
-    height: .5px; background: rgba(0, 0, 0, .09);
-}
-.mp-screen .mp-app[data-app="chat"] .mp-thread:active { transform: none; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread.is-pinned { background: #f5f5f5 !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread .mp-avatar { border-radius: 5px !important; overflow: hidden; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread .mp-avatar img { border-radius: 5px !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread__name { font-size: 16.5px; font-weight: 500; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread__time { font-size: 11.5px; color: #b2b2b2; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread__preview { font-size: 13.5px; color: #999; margin-top: 2px; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread__badge { background: #fa5151; color: #fff; border-radius: 9px; font-size: 11px; font-weight: 600; }
-.mp-screen .mp-app[data-app="chat"] .mp-thread__badge.is-mute { background: #c9c9c9; color: #fff; }
-.mp-screen .mp-app[data-app="chat"] .mp-empty { padding-top: 70px; }
-
-/* ---------- 5. 微信 · 会话 ---------- */
-.mp-screen .mp-app[data-app="chat"] .mp-conv__bg { display: none !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-conv__scroll {
-    background: #ededed;
-    padding: 8px 12px 12px;
-    gap: 10px;
-    -webkit-mask-image: none;
-    mask-image: none;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-conv .mp-time-mark {
-    display: block !important;
-    background: rgba(0, 0, 0, .06) !important;
-    color: #9a9a9a !important;
-    font-size: 11.5px !important;
-    border-radius: 4px !important;
-    padding: 2px 8px !important;
-    margin: 6px 0 2px !important;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-msg .mp-bubble {
-    background: #fff !important;
-    color: #191919 !important;
-    border: 0 !important;
-    border-radius: 5px !important;
-    box-shadow: 0 1px 1px rgba(0, 0, 0, .04) !important;
-    font-size: 16px !important;
-    line-height: 1.45 !important;
-    padding: 9px 12px !important;
-    font-weight: 400 !important;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-msg.me .mp-bubble { background: #95ec69 !important; color: #181818 !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-msg .mp-bubble::before {
-    content: ''; position: absolute; top: 12px; left: -5px; width: 7px; height: 10px;
-    background: #fff; clip-path: polygon(100% 0, 100% 100%, 0 50%);
-}
-.mp-screen .mp-app[data-app="chat"] .mp-msg.me .mp-bubble::before {
-    left: auto; right: -5px; transform: scaleX(-1); background: #95ec69;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-msg__col { max-width: 76%; }
-.mp-screen .mp-app[data-app="chat"] .mp-msg .mp-avatar { border-radius: 5px !important; overflow: hidden; }
-.mp-screen .mp-app[data-app="chat"] .mp-msg .mp-avatar img { border-radius: 5px !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-msg__sender { font-size: 11.5px; color: #9a9a9a; }
-.mp-screen .mp-app[data-app="chat"] .mp-msg__meta { color: #b2b2b2; }
-.mp-screen .mp-app[data-app="chat"] .mp-typing__bubble { border-radius: 5px !important; background: #fff !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-starter { background: rgba(255, 255, 255, .6); border: 0; border-radius: 6px; }
-.mp-screen .mp-app[data-app="chat"] .mp-starter__title { color: #888; }
-.mp-screen .mp-app[data-app="chat"] .mp-starter .mp-chip { background: #fff; border-color: #e3e3e3; color: #555; }
-
-/* 输入区：白条 + 白输入框 + 绿色发送 */
-.mp-screen .mp-app[data-app="chat"] .mp-composer {
-    background: #f7f7f7 !important;
-    border-top: .5px solid #dcdcdc !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    padding: 8px 10px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
-    gap: 7px;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-quick button {
-    background: #fff; border: .5px solid #dedede; color: #4c4c4c;
-    border-radius: 4px; font-size: 12px; font-weight: 400;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-composer__plus { background: transparent; color: #191919; width: 30px; height: 30px; }
-.mp-screen .mp-app[data-app="chat"] .mp-composer__field {
-    background: #fff !important; border-radius: 4px !important;
-    padding: 6px 10px !important; border: .5px solid #e2e2e2;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-composer__field textarea { font-size: 15px; color: #191919; }
-.mp-screen .mp-app[data-app="chat"] .mp-composer__send {
-    width: 44px; height: 32px; border-radius: 4px !important; background: #07c160 !important; color: #fff !important; box-shadow: none !important;
-}
-.mp-screen .mp-app[data-app="chat"] .mp-composer__send:disabled { background: #d6d6d6 !important; color: #fff !important; opacity: .8; }
-.mp-screen .mp-app[data-app="chat"] .mp-conv__notice { border-radius: 5px; background: #f7f7f7; color: #888; }
 
 /* ---------- 6. 微信 · 通讯录 ---------- */
 .mp-screen .mp-app[data-app="contacts"] .mp-body { background: #fff; padding-bottom: 0; }
@@ -259,7 +153,3 @@
 .mp-screen .mp-app[data-app="me"] .mp-me-page__rowmain b { font-size: 16px; font-weight: 400; }
 .mp-screen .mp-app[data-app="me"] .mp-me-page__rowmain span { font-size: 12px; color: #999; }
 .mp-screen .mp-app[data-app="me"] .mp-me-page__row > .mp-ic { color: #c8c8c8; width: 15px; height: 15px; }/* 会话气泡区细节：去掉列表行的浮影，隐藏 composer 拖拽把手（WeChat 没有） */
-.mp-screen .mp-app[data-app="chat"] .mp-thread { box-shadow: none !important; }
-.mp-screen .mp-app[data-app="chat"] .mp-composer__handle { display: none !important; }
-/* 微信聊天输入区：快捷 chips 收进 + 面板，聊天界面不带这排 */
-.mp-screen .mp-app[data-app="chat"] .mp-quick { display: none !important; }
